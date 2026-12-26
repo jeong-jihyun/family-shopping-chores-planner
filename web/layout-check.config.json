@@ -1,4 +1,33 @@
-{ "base": "http://localhost:3000",
-  "pages": ["/", "/shopping", "/shopping/mart", "/chores", "/family", "/settings"],
-  "sizes": [[320, 700], [390, 844], [884, 1104], [1440, 900]],
-  "outDir": "layout-check" }
+{
+ "base": "http://localhost:3000",
+ "pages": [
+  "/",
+  "/shopping",
+  "/shopping/mart",
+  "/chores",
+  "/chores/start",
+  "/chores/list",
+  "/chores/log",
+  "/family",
+  "/settings"
+ ],
+ "sizes": [
+  [
+   320,
+   700
+  ],
+  [
+   390,
+   844
+  ],
+  [
+   884,
+   1104
+  ],
+  [
+   1440,
+   900
+  ]
+ ],
+ "outDir": "layout-check"
+}

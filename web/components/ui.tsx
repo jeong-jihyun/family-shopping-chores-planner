@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { Member } from '@/lib/chores';
 import { ICON, picSvg } from '@/lib/pics';
 
 export const Icon = ({ n }: { n: string }) => <svg className="i" viewBox="0 0 24 24" aria-hidden dangerouslySetInnerHTML={{ __html: ICON[n] }} />;
@@ -18,4 +19,9 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       {children}
     </dialog>
   );
+}
+/** 가족 이름표(자석). 담당이 없으면 ? */
+export const Mag = ({ m, size = '' }: { m: Member | null; size?: '' | 't' | 'b' }) => <span className={`mag ${m ? `m${m.color}` : 'mx'} ${size}`} aria-hidden>{m ? [...m.name][0] : '?'}</span>;
+export function PickMember({ members, value, onPick, none = '담당 없음', label }: { members: Member[]; value: string | null | undefined; onPick: (id: string | null) => void; none?: string | null; label: string }) {
+  return <div className="chips wrap" role="group" aria-label={label}>{[...members, ...(none === null ? [] : [null])].map(m => <button type="button" key={m?.id ?? 'none'} className="chip who" aria-pressed={value === (m?.id ?? null)} onClick={() => onPick(m?.id ?? null)}><Mag m={m} size="t" />{m?.name ?? none}</button>)}</div>;
 }

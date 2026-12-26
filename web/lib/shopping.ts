@@ -1,10 +1,11 @@
 /* 장보기 규칙. 화면과 분리된 순수 함수라 tests/에서 그대로 시험한다. */
+import { emptyChores, restoreChores, tidyChores, type ChoreState } from './chores.ts';
 import { WORD_CORNER } from './words.ts';
 
 export type Item = { id: string; name: string; qty: number; memo: string; corner: number; done: boolean; doneAt: string | null };
 /** 실제로 담은 적이 있는 물건. 잘못 적고 지운 것은 배우지 않는다 */
 export type Bought = { name: string; corner: number; n: number };
-export type Home = { v: 1; house: string; items: Item[]; favs: string[]; bought: Bought[] };
+export type Home = { v: 1; house: string; items: Item[]; favs: string[]; bought: Bought[] } & ChoreState;
 
 export const CORNERS = ['채소·과일', '정육·수산', '유제품·계란', '가공·양념', '생활용품', '기타'];
 const RULES = [
@@ -22,7 +23,7 @@ export const guessCorner = (name: string) => {
 };
 export const NAME_MAX = 30, QTY_MAX = 99, MEMO_MAX = 40, FAV_MAX = 30, BOUGHT_MAX = 200;
 export const DEFAULT_FAVS = ['우유', '계란', '두부', '바나나', '휴지', '양파', '라면', '요거트'];
-export const emptyHome = (): Home => ({ v: 1, house: '우리집', items: [], favs: [...DEFAULT_FAVS], bought: [] });
+export const emptyHome = (): Home => ({ v: 1, house: '우리집', items: [], favs: [...DEFAULT_FAVS], bought: [], ...emptyChores() });
 /** 전에 담을 때 쓴 코너를 먼저 따른다. 한 번 고친 코너는 다음에도 그대로 */
 export const cornerOf = (h: Home, name: string) => h.bought.find(b => b.name === name)?.corner ?? guessCorner(name);
 
@@ -68,7 +69,8 @@ export function toggleItem(h: Home, id: string, today: string): Home {
 export const removeItem = (h: Home, id: string): Home => ({ ...h, items: h.items.filter(x => x.id !== id) });
 export const clearDone = (h: Home): Home => ({ ...h, items: h.items.filter(x => !x.done) });
 /** 담은 물건은 다음 날 자동 정리 (기능정의서 3장) */
-export function tidy(h: Home, today: string): Home {
+export function tidy(all: Home, today: string): Home {
+  const h = tidyChores(all, today);
   const items = h.items.filter(x => !(x.done && x.doneAt !== null && x.doneAt < today));
   return items.length === h.items.length ? h : { ...h, items };
 }
@@ -97,6 +99,6 @@ export function restore(raw: unknown): Home {
     const corner = Number.isInteger(x.corner) && x.corner >= 0 && x.corner < CORNERS.length ? x.corner : guessCorner(x.name);
     return [{ id: x.id, name: x.name.slice(0, NAME_MAX), qty, memo: typeof x.memo === 'string' ? x.memo.slice(0, MEMO_MAX) : '', corner, done: x.done === true, doneAt: typeof x.doneAt === 'string' ? x.doneAt : null }];
   }) : [];
-  return { v: 1, house: typeof r.house === 'string' && r.house.trim() ? r.house.slice(0, 10) : e.house, items, favs: Array.isArray(r.favs) ? [...new Set(r.favs.filter((f): f is string => typeof f === 'string' && !!f.trim()))] : e.favs,
+  return { ...restoreChores(r), v: 1, house: typeof r.house === 'string' && r.house.trim() ? r.house.slice(0, 10) : e.house, items, favs: Array.isArray(r.favs) ? [...new Set(r.favs.filter((f): f is string => typeof f === 'string' && !!f.trim()))] : e.favs,
     bought: Array.isArray(r.bought) ? r.bought.flatMap((b): Bought[] => b && typeof b.name === 'string' && b.name && Number.isInteger(b.n) && b.n > 0 ? [{ name: b.name, n: b.n, corner: Number.isInteger(b.corner) && b.corner >= 0 && b.corner < CORNERS.length ? b.corner : guessCorner(b.name) }] : []).slice(0, BOUGHT_MAX) : [] };
 }

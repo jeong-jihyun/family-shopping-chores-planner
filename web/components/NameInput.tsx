@@ -1,14 +1,15 @@
 'use client';
-import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { cornerOf, parseLine } from '@/lib/shopping';
 import { suggest } from '@/lib/suggest';
 import { useHome } from '@/lib/store';
 import { Pic } from './ui';
+import { useEnter } from './useEnter';
 
 type Props = { value: string; onChange: (v: string) => void; onPick: (name: string) => void; maxLength: number; placeholder: string; id?: string; label?: string; autoFocus?: boolean; inline?: boolean; skipFavs?: boolean; ref?: Ref<HTMLInputElement | null> };
 /** 물건 이름 칸 + 자동완성. inline이면 창 안에서 잘리지 않게 칸 아래를 밀어내며 펼친다 */
 export default function NameInput({ value, onChange, onPick, maxLength, placeholder, id, label, autoFocus, inline, skipFavs, ref }: Props) {
-  const home = useHome(), box = useRef<HTMLInputElement>(null), list = useId(), sent = useRef(-1000);
+  const home = useHome(), box = useRef<HTMLInputElement>(null), list = useId();
   const [open, setOpen] = useState(false), [at, setAt] = useState(-1);
   useImperativeHandle(ref, () => box.current!, []);
   const q = parseLine(value)?.name ?? '';
@@ -22,24 +23,14 @@ export default function NameInput({ value, onChange, onPick, maxLength, placehol
     if (/^[ㄱ-ㅎ\s]+$/.test(q) && names[0]) return pick(names[0]); // 초성만 썼으면 맨 위 추천으로
     setOpen(false); box.current?.form?.requestSubmit();
   };
-  const latest = useRef(enter);
-  useEffect(() => { latest.current = enter; });
+  const onEnter = useEnter(enter);
   return (
     <div className={`ac grow${inline ? ' il' : ''}`}>
       <input ref={box} id={id} className="in" value={value} maxLength={maxLength} placeholder={placeholder} aria-label={label} autoFocus={autoFocus} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
         role="combobox" aria-expanded={names.length > 0} aria-controls={list} aria-autocomplete="list" aria-activedescendant={at >= 0 && names[at] ? `${list}-${at}` : undefined}
         onChange={e => { onChange(e.target.value); setOpen(true); setAt(-1); }} onBlur={() => setOpen(false)}
         onKeyDown={e => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            // 조합을 끝내는 엔터와 진짜 엔터를 잇달아 보내는 PC가 있어 두 번 등록되지 않게 한다
-            if (e.repeat || e.timeStamp - sent.current < 200) return;
-            if (!e.nativeEvent.isComposing) return enter();
-            // 폰 자판은 글자를 계속 '입력 중'으로 둔다. 칸을 잠깐 벗어나 글자를 확정한 뒤 등록하고 돌아온다
-            sent.current = e.timeStamp; const el = e.currentTarget; el.blur();
-            setTimeout(() => { latest.current(); if (el.isConnected) el.focus(); });
-            return;
-          }
+          if (onEnter(e)) return;
           if (e.nativeEvent.isComposing) return;
           if (!names.length) return;
           if (e.key === 'ArrowDown') { e.preventDefault(); setAt((at + 1) % names.length); }

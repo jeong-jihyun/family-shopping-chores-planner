@@ -28,10 +28,13 @@ function sub(f: () => void) {
   const other = (e: StorageEvent) => { if (e.key === KEY || e.key === null) { home = null; ping(); } };
   // 앱을 켜 둔 채 날이 바뀌어도 담은 물건을 정리한다
   const wake = () => { if (document.visibilityState === 'visible') { const h = tidy(get(), dayKey()); if (h !== home) { write(h); } ping(); } };
+  const tick = setInterval(wake, 60_000);
   addEventListener('storage', other); document.addEventListener('visibilitychange', wake);
-  return () => { subs.delete(f); removeEventListener('storage', other); document.removeEventListener('visibilitychange', wake); };
+  return () => { clearInterval(tick); subs.delete(f); removeEventListener('storage', other); document.removeEventListener('visibilitychange', wake); };
 }
 export const useHome = () => useSyncExternalStore(sub, get, () => FIRST);
+/** 오늘 날짜. 켜 둔 채 자정이 지나도 화면이 따라 바뀐다. 서버에서 그릴 때는 빈 값 */
+export const useToday = () => useSyncExternalStore(sub, () => dayKey(), () => '');
 const never = () => () => {};
 /** 서버에서 그린 첫 화면에는 저장된 값이 없다. true가 된 뒤에 목록을 그린다 */
 export const useReady = () => useSyncExternalStore(never, () => true, () => false);
