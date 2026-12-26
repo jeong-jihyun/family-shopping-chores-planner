@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { addItem, checkInput, CORNERS, editItem, guessCorner, MEMO_MAX, NAME_MAX, setFav, type Item } from '@/lib/shopping';
+import { addItem, checkInput, checkFav, cornerOf, CORNERS, editItem, MEMO_MAX, NAME_MAX, setFav, type Item } from '@/lib/shopping';
 import { act, newId, say, useHome } from '@/lib/store';
+import NameInput from './NameInput';
 import { Dialog } from './ui';
 
 export default function ItemDialog({ item, onClose }: { item: Item | null; onClose: () => void }) {
@@ -10,13 +11,13 @@ export default function ItemDialog({ item, onClose }: { item: Item | null; onClo
   const [name, setName] = useState(item?.name ?? '');
   const [corner, setCorner] = useState<number | null>(item?.corner ?? null);
   const [fav, setF] = useState(item ? home.favs.includes(item.name) : false);
-  const auto = guessCorner(name);
+  const auto = cornerOf(home, name.trim());
   return (
     <Dialog title={item ? '물건 고치기' : '장보기 추가'} onClose={onClose}>
       <form onSubmit={e => {
         e.preventDefault();
         const f = new FormData(e.currentTarget), qty = Number(f.get('qty')), memo = String(f.get('memo')).trim(), n = name.trim();
-        const bad = checkInput(n, qty); setErr(bad ?? ''); if (bad) return;
+        const bad = checkInput(n, qty); const full = fav && !home.favs.includes(n) && !(item && home.favs.includes(item.name)) ? checkFav(home, n) : null; setErr(bad ?? full ?? ''); if (bad || full) return;
         const c = corner ?? auto;
         if (item) act(h => { let x = editItem(h, item.id, { name: n, qty, memo, corner: c }); if (n !== item.name && fav) x = setFav(x, item.name, false); return setFav(x, n, fav); }, '저장했어요');
         else {
@@ -27,7 +28,7 @@ export default function ItemDialog({ item, onClose }: { item: Item | null; onClo
         onClose();
       }}>
         <label className="f" htmlFor="i-name">물건 이름</label>
-        <input className="in" id="i-name" value={name} onChange={e => setName(e.target.value)} maxLength={NAME_MAX} placeholder="우유" autoComplete="off" autoFocus={!item} />
+        <NameInput id="i-name" value={name} onChange={setName} onPick={setName} maxLength={NAME_MAX} placeholder="우유" autoFocus={!item} inline />
         <label className="f" htmlFor="i-qty">수량</label>
         <input className="in" id="i-qty" name="qty" type="number" inputMode="numeric" min={1} max={99} defaultValue={item?.qty ?? 1} />
         <label className="f" htmlFor="i-memo">메모 (선택)</label>

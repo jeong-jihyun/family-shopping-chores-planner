@@ -1,7 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import FavDialog from '@/components/FavDialog';
 import ItemDialog from '@/components/ItemDialog';
+import NameInput from '@/components/NameInput';
 import { Art, Check, Icon } from '@/components/ui';
 import { dayKey } from '@/lib/day';
 import { BAG } from '@/lib/pics';
@@ -17,7 +19,7 @@ const EMPTY: Record<Filter, [string, string]> = {
 };
 export default function Shopping() {
   const home = useHome(), ready = useReady(), input = useRef<HTMLInputElement>(null);
-  const [filter, setFilter] = useState<Filter>('all'), [edit, setEdit] = useState<Item | null>(null);
+  const [filter, setFilter] = useState<Filter>('all'), [edit, setEdit] = useState<Item | null>(null), [text, setText] = useState(''), [favs, setFavs] = useState(false);
   const n = left(home).length, done = home.items.length - n;
   const list = home.items.filter(x => filter === 'all' || (filter === 'done') === x.done).sort((a, b) => Number(a.done) - Number(b.done));
   const add = (name: string, qty: number) => {
@@ -30,21 +32,21 @@ export default function Shopping() {
       <div className="g2">
         <div>
           <form className="row" style={{ gap: 8 }} onSubmit={e => {
-            e.preventDefault(); const el = input.current!, p = parseLine(el.value);
-            if (!p) say('물건 이름을 적어 주세요'); else { add(p.name, p.qty); el.value = ''; if (filter === 'done') setFilter('all'); }
-            el.focus();
+            e.preventDefault(); const p = parseLine(text);
+            if (!p) say('물건 이름을 적어 주세요'); else { add(p.name, p.qty); setText(''); if (filter === 'done') setFilter('all'); }
+            input.current?.focus();
           }}>
-            <input ref={input} className="in grow" maxLength={NAME_MAX + 5} autoComplete="off" enterKeyHint="done" aria-label="물건 이름" placeholder="두부 2"
-              onKeyDown={e => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />
+            <NameInput ref={input} value={text} onChange={setText} maxLength={NAME_MAX + 5} label="물건 이름" placeholder="두부 2"
+              onPick={name => { add(name, parseLine(text)?.qty ?? 1); setText(''); if (filter === 'done') setFilter('all'); }} />
             <button className="btn">추가</button>
           </form>
           <p className="sub" style={{ margin: '6px 2px 0' }}>이름 뒤에 숫자를 쓰면 수량이 돼요</p>
           {ready && <>
-            <div className="hd" style={{ margin: '14px 0 4px' }}><h2>자주 사는 물건</h2><Art svg={BAG('bg')} /></div>
+            <div className="hd" style={{ margin: '14px 0 4px' }}><div className="row" style={{ gap: 4 }}><h2>자주 사는 물건</h2><button type="button" className="lk" style={{ padding: '0 8px' }} onClick={() => setFavs(true)}>편집</button></div><Art svg={BAG('bg')} /></div>
             <div className="chips wrap">{home.favs.map(f => {
               const on = home.items.find(x => x.name === f && !x.done);
               return <button type="button" key={f} className={`chip${on ? ' has' : ''}`} aria-label={on ? `${f} 목록에서 빼기` : `${f} 추가`} onClick={() => on ? act(h => removeItem(h, on.id), `${f} 뺐어요`) : add(f, 1)}><Icon n={on ? 'ok' : 'plus'} />{f}</button>;
-            })}{!home.favs.length && <p className="sub">목록에서 물건을 눌러 &lsquo;자주 사는 물건에 두기&rsquo;를 켜면 여기에 모여요</p>}</div>
+            })}{!home.favs.length && <p className="sub">편집을 눌러 자주 사는 물건을 등록해 보세요</p>}</div>
           </>}
         </div>
         <div>
@@ -63,6 +65,7 @@ export default function Shopping() {
           {done > 0 && <button type="button" className="btn o w" style={{ marginTop: 10 }} onClick={() => act(clearDone, `담은 물건 ${done}개를 정리했어요`)}>담은 물건 {done}개 정리</button>}
         </div>
       </div>
+      {favs && <FavDialog onClose={() => setFavs(false)} />}
       {edit && <ItemDialog item={edit} onClose={() => setEdit(null)} />}
     </>
   );
