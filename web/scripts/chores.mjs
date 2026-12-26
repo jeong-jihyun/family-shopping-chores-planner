@@ -9,8 +9,8 @@ p.on('pageerror', e => bad.push(e.message)); p.on('console', m => m.type() === '
 const day = async s => { await p.clock.setFixedTime(new Date(`${s}+09:00`)); }, B = (n, o = {}) => p.getByRole('button', { name: n, exact: true, ...o }), C = n => p.getByRole('checkbox', { name: n, exact: true }), T = s => p.getByText(s, { exact: true });
 const shot = async n => { await p.waitForTimeout(150); await p.screenshot({ path: `${out}/c-${n}.png` }); };
 await day('2026-12-21T08:00:00'); await p.goto(base + '/chores'); await T('집안일을 몇 개만 먼저 넣어 보세요').waitFor(); await shot('empty'); await p.getByRole('link', { name: '집안일 시작하기' }).click();
-const nm = p.locator('#s-name'); for (const n of ['아빠', '엄마', '첫째', '둘째']) { await nm.fill(n); await nm.press('Enter'); }
-await nm.fill('엄마'); await nm.press('Enter'); await T('같은 이름이 있어요').waitFor(); await nm.fill(''); await shot('start1'); await B('4명으로 다음').click();
+await B('이름을 먼저 적어 주세요').waitFor(); const nm = p.locator('#s-name'); for (const n of ['아빠', '엄마', '첫째']) { await nm.fill(n); await nm.press('Enter'); }
+await nm.fill('엄마'); await nm.press('Enter'); await T('같은 이름이 있어요').waitFor(); await nm.fill('둘째'); await shot('start1'); await B('4명으로 다음').click();
 await B('아이와 살아요').click(); await shot('start2'); await B('다음').click();
 for (const [c, w] of [['저녁 준비', '엄마'], ['저녁 설거지', '아빠'], ['청소기 돌리기', '첫째'], ['분리수거', '아빠'], ['빨래 돌리기', '엄마'], ['현관 정리', '둘째']]) await p.getByRole('group', { name: `${c} 담당` }).getByRole('button', { name: w }).click();
 await shot('start3'); await B('7가지로 시작하기').click(); await p.waitForURL('**/chores'); await T('12월 21일 월요일').waitFor();

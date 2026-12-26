@@ -16,6 +16,12 @@ function Start({ first }: { first: Home }) {
   const add = () => { const bad = checkMember(who, name); setErr(bad ?? ''); if (bad) return; setWho(addMember(who, name, newId())); setName(''); };
   const onEnter = useEnter(add), solo = who.members.length === 1, chosen = PACK.filter(p => pack.includes(p.id)), of = (id: string) => solo ? who.me : owner[id] ?? null;
   const toNext = () => { setStep(step + 1); scrollTo(0, 0); };
+  /** 이름을 적고 '추가'를 안 눌렀어도 그대로 넣고 넘어간다 */
+  const namesDone = () => {
+    if (name.trim()) { const bad = checkMember(who, name); setErr(bad ?? ''); if (bad) return; setWho(addMember(who, name, newId())); setName(''); }
+    toNext();
+  };
+  const count = who.members.length + (name.trim() ? 1 : 0);
   const finish = () => {
     act(h => chosen.reduce((x, p) => x.chores.some(c => c.name === p.name) ? x : saveChore(x, { name: p.name, time: p.time, min: p.min, days: Object.fromEntries(p.days.map(d => [d, of(p.id)])) }, newId(), today), { ...h, members: who.members, me: who.me }), `집안일 ${chosen.length}가지로 시작해요`, false);
     router.push('/chores');
@@ -30,7 +36,7 @@ function Start({ first }: { first: Home }) {
         <p className="err" role="alert">{err}</p>
         {who.members.length > 0 && <div className="panel" style={{ marginTop: 14 }}>{who.members.map(m => <div className="li" key={m.id}><Mag m={m} /><b className="grow">{m.name}</b>{m.id === who.me ? <span className="tag">이 폰</span> : !first.members.some(x => x.id === m.id) && <button type="button" className="ib" aria-label={`${m.name} 빼기`} onClick={() => setWho({ ...who, members: who.members.filter(x => x !== m) })}><Icon n="x" /></button>}</div>)}</div>}
         <p className="sub" style={{ margin: '12px 2px 20px' }}>집에서 부르는 이름이면 돼요. 가족 폰과 연결하는 초대는 3단계에서 열려요.</p>
-        <button type="button" className="btn w" disabled={!who.members.length} onClick={toNext}>{who.members.length === 1 ? '나 혼자 시작하기' : `${who.members.length || ''}명으로 다음`}</button>
+        <button type="button" className="btn w" disabled={!count} onClick={namesDone}>{!count ? '이름을 먼저 적어 주세요' : count === 1 ? '나 혼자 시작하기' : `${count}명으로 다음`}</button>
       </>}
       {step === 1 && <>
         <div className="f" style={{ marginTop: 0 }}>어떤 집인가요?</div>
