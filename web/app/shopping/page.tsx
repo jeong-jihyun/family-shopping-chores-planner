@@ -40,7 +40,7 @@ export default function Shopping() {
               onPick={name => { add(name, parseLine(text)?.qty ?? 1); setText(''); if (filter === 'done') setFilter('all'); }} />
             <button className="btn">추가</button>
           </form>
-          <p className="sub" style={{ margin: '6px 2px 0' }}>이름 뒤에 숫자를 쓰면 수량이 돼요</p>
+          <p className="sub" style={{ margin: '6px 2px 0' }}>엔터를 누르면 바로 추가돼요. 이름 뒤 숫자는 수량이에요</p>
           {ready && <>
             <div className="hd" style={{ margin: '14px 0 4px' }}><div className="row" style={{ gap: 4 }}><h2>자주 사는 물건</h2><button type="button" className="lk" style={{ padding: '0 8px' }} onClick={() => setFavs(true)}>편집</button></div><Art svg={BAG('bg')} /></div>
             <div className="chips wrap">{home.favs.map(f => {

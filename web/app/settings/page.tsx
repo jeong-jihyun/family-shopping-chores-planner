@@ -10,7 +10,7 @@ export default function Settings() {
     <div className="nar"><h1>설정</h1>
       <div className="hd"><h2>우리집</h2></div>
       <div className="panel"><div className="li"><label className="grow" htmlFor="house"><b>집 이름</b><span className="sub">10자까지</span></label>
-        {ready && <input key={home.house} className="in" id="house" maxLength={10} style={{ width: 160 }} defaultValue={home.house} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }}
+        {ready && <input key={home.house} className="in" id="house" maxLength={10} style={{ width: 160 }} defaultValue={home.house} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
           onBlur={e => { const v = e.target.value.trim(); if (!v) { e.target.value = home.house; say('집 이름을 적어 주세요'); } else if (v !== home.house) act(h => ({ ...h, house: v }), '집 이름을 바꿨어요'); }} />}</div></div>
       <div className="hd"><h2>기록</h2></div>
       <div className="panel"><div className="li"><div><b>지금은 이 기기에만 저장돼요</b><span className="sub">인터넷 기록을 지우면 목록도 지워져요. 가족과 함께 쓰는 저장은 3단계에서 열려요.</span></div></div>
