@@ -1,0 +1,77 @@
+/* 장보기 규칙. 화면과 분리된 순수 함수라 tests/에서 그대로 시험한다. */
+export type Item = { id: string; name: string; qty: number; memo: string; corner: number; done: boolean; doneAt: string | null };
+export type Home = { v: 1; house: string; items: Item[]; favs: string[] };
+
+export const CORNERS = ['채소·과일', '정육·수산', '유제품·계란', '가공·양념', '생활용품', '기타'];
+const WORDS = [
+  /바나나|사과|양파|대파|쪽파|마늘|감자|고구마|상추|귤|딸기|포도|버섯|당근|배추|양배추|^무$|오이|호박|시금치|콩나물|토마토|과일|채소/,
+  /고기|삼겹|목살|닭|생선|고등어|갈치|오징어|새우|조개|한우|돼지/,
+  /우유|계란|달걀|치즈|요거트|요구르트|버터|생크림/,
+  /두부|라면|국수|파스타|간장|소금|설탕|식초|식용유|참기름|햇반|^쌀|^김$|참치|빵|만두|된장|고추장|과자|커피|생수/,
+  /세제|휴지|샴푸|린스|치약|칫솔|비누|봉투|수세미|물티슈|키친|섬유유연제|건전지/,
+];
+export const guessCorner = (name: string) => {
+  // 생활용품을 먼저 본다. '우유비누' 같은 이름이 식품으로 가지 않게
+  for (const i of [4, 0, 1, 2, 3]) if (WORDS[i].test(name)) return i;
+  return 5;
+};
+export const NAME_MAX = 30, QTY_MAX = 99, MEMO_MAX = 40;
+export const DEFAULT_FAVS = ['우유', '계란', '두부', '바나나', '휴지', '양파', '라면', '요거트'];
+export const emptyHome = (): Home => ({ v: 1, house: '우리집', items: [], favs: [...DEFAULT_FAVS] });
+
+/** '두부 2', '두부 2개' → 이름과 수량. '1L 우유'처럼 숫자가 앞이면 이름으로 둔다 */
+export function parseLine(line: string): { name: string; qty: number } | null {
+  const t = line.trim().replace(/\s+/g, ' ');
+  if (!t) return null;
+  const m = t.match(/^(.+?) (\d{1,2}) ?개?$/);
+  if (m && +m[2] >= 1) return { name: m[1].slice(0, NAME_MAX), qty: +m[2] };
+  return { name: t.slice(0, NAME_MAX), qty: 1 };
+}
+
+export function checkInput(name: string, qty: number): string | null {
+  if (!name.trim()) return '물건 이름을 적어 주세요';
+  if (name.trim().length > NAME_MAX) return `물건 이름은 ${NAME_MAX}자까지 적을 수 있어요`;
+  if (!Number.isInteger(qty) || qty < 1 || qty > QTY_MAX) return `수량은 1부터 ${QTY_MAX}까지 적어 주세요`;
+  return null;
+}
+
+type New = { name: string; qty: number; memo?: string; corner?: number };
+/** 아직 안 산 같은 이름·같은 메모가 있으면 새로 만들지 않고 수량을 더한다 */
+export function addItem(h: Home, n: New, id: string): { home: Home; merged: Item | null } {
+  const name = n.name.trim(), memo = (n.memo ?? '').trim();
+  const old = h.items.find(x => !x.done && x.name === name && (!memo || x.memo === memo));
+  if (old) {
+    const merged = { ...old, qty: Math.min(QTY_MAX, old.qty + n.qty) };
+    return { home: { ...h, items: h.items.map(x => (x === old ? merged : x)) }, merged };
+  }
+  const item: Item = { id, name, qty: n.qty, memo, corner: n.corner ?? guessCorner(name), done: false, doneAt: null };
+  return { home: { ...h, items: [item, ...h.items] }, merged: null };
+}
+export const editItem = (h: Home, id: string, p: Partial<Pick<Item, 'name' | 'qty' | 'memo' | 'corner'>>): Home =>
+  ({ ...h, items: h.items.map(x => (x.id === id ? { ...x, ...p } : x)) });
+export const toggleItem = (h: Home, id: string, today: string): Home =>
+  ({ ...h, items: h.items.map(x => (x.id === id ? { ...x, done: !x.done, doneAt: x.done ? null : today } : x)) });
+export const removeItem = (h: Home, id: string): Home => ({ ...h, items: h.items.filter(x => x.id !== id) });
+export const clearDone = (h: Home): Home => ({ ...h, items: h.items.filter(x => !x.done) });
+/** 담은 물건은 다음 날 자동 정리 (기능정의서 3장) */
+export function tidy(h: Home, today: string): Home {
+  const items = h.items.filter(x => !(x.done && x.doneAt !== null && x.doneAt < today));
+  return items.length === h.items.length ? h : { ...h, items };
+}
+export const setFav = (h: Home, name: string, on: boolean): Home =>
+  ({ ...h, favs: on ? [...new Set([...h.favs, name])] : h.favs.filter(f => f !== name) });
+export const left = (h: Home) => h.items.filter(x => !x.done);
+
+/** 기기에 저장된 값이 깨졌거나 예전 모양이면 쓸 수 있는 부분만 살린다 */
+export function restore(raw: unknown): Home {
+  const e = emptyHome();
+  if (!raw || typeof raw !== 'object') return e;
+  const r = raw as Record<string, unknown>;
+  const items = Array.isArray(r.items) ? r.items.flatMap((x): Item[] => {
+    if (!x || typeof x.id !== 'string' || typeof x.name !== 'string' || !x.name.trim()) return [];
+    const qty = Number.isInteger(x.qty) && x.qty >= 1 && x.qty <= QTY_MAX ? x.qty : 1;
+    const corner = Number.isInteger(x.corner) && x.corner >= 0 && x.corner < CORNERS.length ? x.corner : guessCorner(x.name);
+    return [{ id: x.id, name: x.name.slice(0, NAME_MAX), qty, memo: typeof x.memo === 'string' ? x.memo.slice(0, MEMO_MAX) : '', corner, done: x.done === true, doneAt: typeof x.doneAt === 'string' ? x.doneAt : null }];
+  }) : [];
+  return { v: 1, house: typeof r.house === 'string' && r.house.trim() ? r.house.slice(0, 10) : e.house, items, favs: Array.isArray(r.favs) ? r.favs.filter((f): f is string => typeof f === 'string') : e.favs };
+}
