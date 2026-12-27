@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import GroupDialog, { CodeForm } from '@/components/GroupDialog';
-import { Gear } from '@/components/Shell';
+import { Tools } from '@/components/Shell';
 import { Dialog, Icon, KindPic } from '@/components/ui';
 import { tasksOn } from '@/lib/chores';
 import { WORDS } from '@/lib/kinds';
@@ -18,7 +18,7 @@ function left2do(m: Meta, h: Home, today: string) {
 export default function Groups() {
   const { groups } = useView(), ready = useReady(), today = useToday(), router = useRouter(), [make, setMake] = useState(false), [code, setCode] = useState(false);
   return <div className="nar">
-    <div className="row sp" style={{ marginBottom: 14 }}><h1>내 그룹</h1><Gear /></div>
+    <div className="row sp" style={{ marginBottom: 14 }}><h1>내 그룹</h1><Tools /></div>
     {ready && <><div className="gl">{groups.map(({ meta: m, home }) => <button type="button" className="gc" key={m.id} onClick={() => { openGroup(m.id); router.push('/'); }}><KindPic k={m.kind} /><span className="grow"><b>{m.name}</b><span className="sub">{WORDS[m.kind].n}, {m.local ? '이 폰에만 저장' : `${m.members.filter(x => x.on).length}명`}</span><span className="cnt">{left2do(m, home, today).map((t, i, a) => <span key={t} style={{ whiteSpace: 'nowrap' }}>{t}{i < a.length - 1 && ', '}</span>).flatMap((x, i) => i ? [' ', x] : [x])}</span></span><Icon n="go" /></button>)}</div>
       <button type="button" className="btn s w" style={{ marginTop: 16 }} onClick={() => setMake(true)}><Icon n="plus" />새 그룹 만들기</button>
       <button type="button" className="btn o w" style={{ marginTop: 10 }} onClick={() => setCode(true)}>초대 코드로 들어가기</button></>}

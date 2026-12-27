@@ -14,7 +14,7 @@ export default function LoginDialog({ next, onClose }: { next: Next; onClose: ()
     setBusy(true); setErr(''); keepNext(next); try { await signIn(p); } catch { setErr(MSG.net); setBusy(false); }
   };
   return <Dialog title="로그인" onClose={onClose}>
-    <p style={{ margin: '4px 0 16px' }}>그룹을 만든 사람만 로그인해요. 초대받은 사람은 로그인 없이 들어와요.</p>
+    <p style={{ margin: '4px 0 16px' }}>로그인하면 기록을 서버에 저장해서 폰을 바꿔도 그대로 보여요. 초대받은 사람은 로그인 없이 들어와요.</p>
     {LIST.map(([p, t]) => <button type="button" key={p} className="btn o w" style={{ marginBottom: 10 }} disabled={busy} onClick={() => go(p)}>{t}</button>)}
     <p className="err" role="alert">{err}</p>{err && inKakao() && <button type="button" className="btn s w" onClick={() => openOutside(location.href)}>기본 브라우저에서 열기</button>}
   </Dialog>;

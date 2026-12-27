@@ -75,9 +75,8 @@ dialog.dlg:not([open]){display:none}.li>.grow>.sub{display:block}
 @media(max-width:359px){.kinds{grid-template-columns:1fr}}
 @media(min-width:840px){.fr{min-height:250px}}
 @media(min-width:840px){.fr{background:linear-gradient(#4163EA,#4D6EF2 62%,#A6C0FF)}.fr>.tile{height:36%}}
-.tb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:-8px 0 12px;min-height:48px}.tb>b{font-size:17px;font-weight:750;white-space:nowrap}.tb .ib{justify-self:end;margin-right:-10px;color:var(--ink)}.bk2,.bk3{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:700;font-size:15px;white-space:nowrap;justify-self:start;margin-left:-8px}.nav .bk3{display:none}
+.tb{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;gap:8px;margin:-8px 0 12px;min-height:48px}.tb>b{font-size:17px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tools{display:flex;align-items:center;justify-self:end;margin-right:-10px}.tools .ib{color:var(--ink)}.bk2,.bk3{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:700;font-size:15px;white-space:nowrap;justify-self:start;margin-left:-8px}.nav .bk3{display:none}
 .gl{display:grid;gap:12px}.gc{display:flex;align-items:center;gap:14px;text-align:left;width:100%;background:#fff;border:1px solid var(--line);box-shadow:var(--sh);border-radius:16px;padding:16px;min-height:96px}.gc .pic{width:56px;height:56px}.gc b{display:block;font-size:18px;font-weight:750}.gc .sub{display:block}.gc .cnt{display:block;margin-top:4px;font-size:15px;font-weight:650;color:var(--deep)}.gc>.i{color:var(--mute)}
-.row.sp>.ib{margin-right:-10px;color:var(--ink)}
 @media(max-width:839px){.fr{margin-top:0;padding-top:18px}}
 @media(min-width:840px){.nav .bk3{display:inline-flex;margin:0 0 8px 6px;gap:0;padding:0;color:var(--blue);font-size:15px;min-height:44px}.tb .bk2{visibility:hidden}}
 @media(min-width:840px) and (max-width:999px){.fr .plant,.fr .deco{display:none}}
@@ -109,3 +108,5 @@ dialog.dlg:not([open]){display:none}.li>.grow>.sub{display:block}
 @media(max-width:359px){.inv .grow{flex:1 0 calc(100% - 50px)}.ask{flex-wrap:wrap}.ask .btn{width:100%}}
 .nm{display:flex;align-items:center;gap:12px;text-align:left;min-height:52px}.nm .sub{display:block}.note1{background:#FFF1C7;border-radius:12px;padding:12px 14px;font-size:15px;margin:0 0 14px}.note1 .btn{margin-top:10px}
 .net{position:sticky;top:0;z-index:4;background:#20263A;color:#fff;text-align:center;font-size:14px;padding:8px 16px;margin:-20px -20px 20px}@media(min-width:840px){.net{margin:-28px -28px 24px}}
+.tools .btn{padding:0 12px}
+@media(max-width:480px){.tb{grid-template-columns:auto minmax(0,1fr) auto}.tb>b{text-align:center}}

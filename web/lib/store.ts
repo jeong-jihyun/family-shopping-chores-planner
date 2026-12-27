@@ -163,6 +163,8 @@ export async function shareLocal(): Promise<string | null> {
   const h = getLocal(), d = getDisk(); if (!h.me) return '여기서 쓸 내 이름을 먼저 적어 주세요';
   const err = await create('fam', h.house, d.shop, d.task, h); if (!err) { setLocal(emptyHome()); setDisk({ shop: true, task: true }); ping(); } return err;
 }
+/** 로그인한 뒤 서버에 옮길 것이 있는지. 적어 둔 것이 있거나, 아직 그룹이 하나도 없을 때 */
+export const unsaved = (): Home | null => { const h = getLocal(); return !blank(h) || !getDisk().groups.length ? h : null; };
 export const invite = (name: string, code = true) => ask('salim_invite', { g: cur(), p_id: newId(), p_name: name, p_code: code });
 export const codeFor = (id: string) => ask('salim_code', { g: cur(), p_id: id });
 export const renamePerson = (id: string, name: string) => ask('salim_rename', { g: cur(), p_id: id, p_name: name });
