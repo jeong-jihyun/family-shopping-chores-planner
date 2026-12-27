@@ -30,16 +30,16 @@ export default function MemberDialog({ member, onClose, onAgain }: { member: Mem
     </Dialog>
   );
 }
-export function RemoveDialog({ member, on, onClose }: { member: Member; on: boolean; onClose: () => void }) {
-  const home = useHome(), g = useGroup(), [busy, setBusy] = useState(false), [err, setErr] = useState(''), n = home.chores.filter(c => c.slots.some(s => s.who === member.id)).length, k = WORDS[g.kind];
+export function RemoveDialog({ member, on, onClose }: { member: Member & { code?: string | null }; on: boolean; onClose: () => void }) {
+  const home = useHome(), g = useGroup(), [busy, setBusy] = useState(false), [err, setErr] = useState(''), n = home.chores.filter(c => c.slots.some(s => s.who === member.id)).length, k = WORDS[g.kind], tag = g.local || !member.code;
   const go = async () => {
-    const text = on ? `${jo(member.name, '을', '를')} 내보냈어요` : g.local ? `${member.name} 이름표를 뗐어요` : `${member.name} 초대를 삭제했어요`;
+    const text = on ? `${jo(member.name, '을', '를')} 내보냈어요` : tag ? `${member.name} 이름표를 뗐어요` : `${member.name} 초대를 삭제했어요`;
     if (g.local) act(h => removeMember(h, member.id), text); else { setBusy(true); const r = await removePerson(member.id); setBusy(false); if (r.err) return setErr(r.err); say(text); }
     onClose();
   };
-  return <Dialog title={on ? `${jo(member.name, '을', '를')} 내보낼까요?` : g.local ? `${member.name} 이름표를 뗄까요?` : `${member.name} 초대를 삭제할까요?`} onClose={onClose}>
-    <p style={{ margin: '6px 0 18px' }}>{on ? `더는 ${jo(g.name, '을', '를')} 볼 수 없어요. ` : g.local ? '' : '보낸 코드로 들어올 수 없게 돼요. '}{n > 0 && `맡은 ${k.task} ${n}가지는 담당 없음이 돼요. `}끝낸 기록은 남아요.</p>
+  return <Dialog title={on ? `${jo(member.name, '을', '를')} 내보낼까요?` : tag ? `${member.name} 이름표를 뗄까요?` : `${member.name} 초대를 삭제할까요?`} onClose={onClose}>
+    <p style={{ margin: '6px 0 18px' }}>{on ? `더는 ${jo(g.name, '을', '를')} 볼 수 없어요. ` : tag ? '' : '보낸 코드로 들어올 수 없게 돼요. '}{n > 0 && `맡은 ${k.task} ${n}가지는 담당 없음이 돼요. `}끝낸 기록은 남아요.</p>
     <p className="err" role="alert">{err}</p>
-    <div className="row"><button type="button" className="btn o grow" onClick={onClose}>그만두기</button><button type="button" className="btn r grow" disabled={busy} onClick={go}>{on ? '내보내기' : g.local ? '떼기' : '삭제'}</button></div>
+    <div className="row"><button type="button" className="btn o grow" onClick={onClose}>그만두기</button><button type="button" className="btn r grow" disabled={busy} onClick={go}>{on ? '내보내기' : tag ? '떼기' : '삭제'}</button></div>
   </Dialog>;
 }

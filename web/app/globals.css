@@ -127,3 +127,5 @@ dialog.dlg:not([open]){display:none}.li>.grow>.sub{display:block}
 .br{display:block;height:14px;border-radius:7px;background:#EEF1FA;overflow:hidden;margin:5px 0 4px}.br i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--g));transition:width .35s}.nt1{margin:10px 4px 18px}.chg .i{width:18px;height:18px;color:var(--blue)}.sl .hd{margin-top:18px}
 @media(min-width:840px){.rl.sl{max-width:1060px}.sg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}.sl .gos{max-width:420px;margin:18px 0 0 auto;position:static}}
 @media(max-width:359px){.ny .stack{width:100%}.ny.done .stack{display:none}}
+.row.two{margin-top:16px;gap:10px}.row.two .btn{flex:1}
+@media(max-width:359px){.li.inv>.grow{flex:1 0 100%}}

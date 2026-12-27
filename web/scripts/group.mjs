@@ -24,6 +24,9 @@ await A.p.locator('.panel').first().getByText('둘째').waitFor();
 await A.B('둘째 이름 고치기').click(); await A.p.locator('#m-name').fill('아빠'); await A.B('저장').click(); await A.B('아빠 2 이름 고치기').click(); await A.shot('same'); await A.p.locator('#m-name').fill('둘째'); await A.B('저장').click(); await A.B('둘째 이름 고치기').waitFor();
 await A.B('초대').click(); await A.shot('invite2'); await A.B('초대 코드 만들기').click(); await A.T('초대 코드 보내기').waitFor(); await A.B('닫기').click(); await A.B('초대 1 삭제').click(); await A.B('삭제').click(); await A.B('초대 1 삭제').waitFor({ state: 'detached' });
  await Bb.p.goto(link); await Bb.p.getByRole('alert').first().waitFor(); // 쓴 코드는 다시 못 쓴다
+// 이름만 더하기: 코드 없이 두 폰에 보이고, 나중에 초대할 수도 있다
+await A.B('사람 더하기').click(); await A.p.locator('#a-name').fill('이모'); await A.B('더하기').click(); await A.T('이모를 더했어요').waitFor(); await A.B('다 더했어요').click(); await A.T('이름만 더함').waitFor(); await A.shot('added'); await Bb.p.goto(base + '/people'); await Bb.p.getByRole('button', { name: '이모 이름 고치기' }).waitFor();
+await A.B('이모에게 초대 보내기').click(); await A.p.locator('.code b').waitFor(); await A.B('닫기').click(); await A.B('이모 삭제').click(); await A.T('이모 초대를 삭제할까요?').waitFor(); await A.B('삭제').click(); await A.B('이모 삭제').waitFor({ state: 'detached' });
 // 서로 바꾼 것이 보이고, 끊긴 동안 양쪽이 고친 것도 합쳐진다
 await Bb.p.goto(base + '/shopping'); await A.L('장보기').click(); await Bb.add('계란 3'); await A.B('계란 3개 고치기').waitFor(); await A.p.getByRole('checkbox', { name: '두부 담음', exact: true }).click(); await Bb.p.getByRole('checkbox', { name: '두부 담음 취소' }).waitFor();
 await Bb.ctx.setOffline(true); await Bb.add('바나나'); await Bb.B('우유 2개 고치기').click(); await Bb.p.getByLabel('메모 (선택)').fill('저지방'); await Bb.B('저장').click(); await Bb.p.getByText('인터넷이 끊겼어요').waitFor(); await Bb.shot('offline'); await A.add('대파'); await A.p.getByRole('checkbox', { name: '우유 담음', exact: true }).click(); await A.p.waitForTimeout(900);

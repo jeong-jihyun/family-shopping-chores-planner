@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Dialog, Icon, Mag, Pic, PickMember } from '@/components/ui';
+import AddDialog from '@/components/AddDialog';
 import WeekGrid from '@/components/WeekGrid';
 import { GUEST, memberOf, picOf, type Member, type Share } from '@/lib/chores';
 import { dayLabel, DAYS, shortDate } from '@/lib/day';
@@ -15,14 +16,15 @@ const flip = <T,>(a: T[], x: T) => (a.includes(x) ? a.filter(y => y !== x) : [..
 export default function Split() {
   const home = useHome(), ready = useReady(), today = useToday(), k = WORDS[useGroup().kind], router = useRouter();
   // 이미 정한 주를 다시 열면 정한 그대로 보여 주고, 다시 나눌 때만 바꾼다
-  const [again, setAgain] = useState(false), [mine, setMine] = useState<Record<string, string>>({}), [day, setDay] = useState(''), [edit, setEdit] = useState<Member | null>(null), [one, setOne] = useState(''), [ask, setAsk] = useState(false);
+  const [again, setAgain] = useState(false), [mine, setMine] = useState<Record<string, string>>({}), [day, setDay] = useState(''), [edit, setEdit] = useState<Member | null>(null), [one, setOne] = useState(''), [ask, setAsk] = useState(false), [add, setAdd] = useState(false);
   if (!ready || !today) return null;
   const week = nextWeek(home, today), kept = planned(home, today) && !again, list = (kept ? asIs : suggest)(home, today, mine), sel = week.includes(day) ? day : week[0];
   const on = list.filter(p => p.t.date === sel), load = (id: string) => list.reduce((a, p) => a + (p.who === id ? p.t.min : 0), 0), top = Math.max(1, ...home.members.map(m => load(m.id))), bad = list.filter(p => !p.who).length, cur = list.find(p => p.t.key === one), member = edit && memberOf(home, edit.id);
   const change = (s: Share) => { setAgain(true); act(h => setShare(h, member!.id, s)); };
   const save = (every: boolean) => { act(h => applyPlan(h, list, today, every), every ? '매주 이대로 맡아요' : '다음 주 담당을 정했어요'); router.push('/chores#next'); };
   const head = <div className="top"><Link className="back" href="/chores" aria-label="요일판으로"><Icon n="back" /></Link><div className="grow"><h1>다음 주 나누기</h1><p className="sub">{shortDate(week[0])}부터 {shortDate(week[6])}</p></div></div>;
-  if (home.members.length < 2 || !list.length) return <div className="rl sl">{head}<div className="rc"><p style={{ margin: '0 0 12px' }}>{home.members.length < 2 ? '두 명부터 나눌 수 있어요. 사람을 먼저 더해 주세요.' : `다음 주에 나눌 ${jo(k.task, '이', '가')} 없어요.`}</p><Link className="btn s w" style={{ marginBottom: 10 }} href={home.members.length < 2 ? '/people' : '/chores/list'}>{home.members.length < 2 ? '사람 더하기' : `${k.task} 넣기`}</Link></div></div>;
+  const dlg = add && <AddDialog onClose={() => setAdd(false)} />;
+  if (home.members.length < 2 || !list.length) return <div className="rl sl">{head}<div className="rc"><p style={{ margin: '0 0 12px' }}>{home.members.length < 2 ? '두 명부터 나눌 수 있어요. 사람을 먼저 더해 주세요.' : `다음 주에 나눌 ${jo(k.task, '이', '가')} 없어요.`}</p>{home.members.length < 2 ? <button type="button" className="btn s w" style={{ marginBottom: 10 }} onClick={() => setAdd(true)}>사람 더하기</button> : <Link className="btn s w" style={{ marginBottom: 10 }} href="/chores/list">{k.task} 넣기</Link>}</div>{dlg}</div>;
   return (
     <div className="rl sl">{head}
       <div className="sg">
@@ -51,6 +53,7 @@ export default function Split() {
         <PickMember label="담당" members={home.members} value={cur.who} none={null} onPick={id => { setMine(o => ({ ...o, [cur.t.key]: id! })); setOne(''); }} />
         {cur.own && <button type="button" className="btn s w" style={{ marginTop: 18 }} onClick={() => { setMine(o => { const { [cur.t.key]: _, ...r } = o; return r; }); setOne(''); }}>직접 정한 것 취소</button>}
       </Dialog>}
+      {dlg}
       {ask && <Dialog title="언제까지 이렇게 할까요?" onClose={() => setAsk(false)}>
         <div className="pick" style={{ gridTemplateColumns: '1fr', marginTop: 12 }}><button type="button" onClick={() => save(false)}>다음 주만<small>그다음 주부터는 원래 담당으로 돌아가요</small></button><button type="button" onClick={() => save(true)}>매주 이대로<small>다시 나눌 때까지 같은 담당이 이어져요</small></button></div>
       </Dialog>}
