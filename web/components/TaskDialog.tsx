@@ -10,7 +10,7 @@ export default function TaskDialog({ task, canDone, onEdit, onClose }: { task: T
   const done = t.mark?.st === 'done', exists = home.chores.some(c => c.id === t.chore), nm = (id: string | null) => home.members.find(m => m.id === id)?.name ?? '담당 없음';
   return (
     <Dialog title={t.name} onClose={onClose}>
-      <p className="sub">{dayLabel(t.date)}{t.once ? ', 룰렛으로 뽑은 일' : ` ${t.time}, 약 ${t.min}분`}</p>
+      <p className="sub">{dayLabel(t.date)}{t.once ? ', 뽑기로 정한 일' : ` ${t.time}, 약 ${t.min}분`}</p>
       {t.mark?.st === 'skip' ? <p style={{ margin: '16px 0' }}>이번엔 건너뛰기로 했어요.</p> : <>
         <div className="f">{done ? '누가 끝냈나요?' : t.once ? '담당 바꾸기' : '이번만 담당 바꾸기'}</div>
         <PickMember label={done ? '끝낸 사람' : '이번 담당'} members={home.members} value={t.who} none={done ? null : '담당 없음'} onPick={id => {

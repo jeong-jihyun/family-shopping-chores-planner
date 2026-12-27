@@ -2,9 +2,9 @@
 import type { Member } from '@/lib/chores';
 
 /** 이름표 색마다 [안쪽, 바깥쪽, 이름표] */
-const TINT = [['#A9BCFF', '#7C98FF', '#4163EA'], ['#FFC0B7', '#FF9A8C', '#C94A36'], ['#D3C4FF', '#B39BFB', '#8257CC'], ['#FFE49A', '#F9CF5B', '#8F6700'], ['#FFC9E2', '#F79CC8', '#B83A7E'], ['#EBCDBF', '#D3AB99', '#7D5647']];
+export const TINT = [['#A9BCFF', '#7C98FF', '#4163EA'], ['#FFC0B7', '#FF9A8C', '#C94A36'], ['#D3C4FF', '#B39BFB', '#8257CC'], ['#FFE49A', '#F9CF5B', '#8F6700'], ['#FFC9E2', '#F79CC8', '#B83A7E'], ['#EBCDBF', '#D3AB99', '#7D5647']];
 const at = (deg: number, r: number) => { const t = (deg * Math.PI) / 180; return [r * Math.sin(t), -r * Math.cos(t)].map(x => x.toFixed(2)); };
-const cut = (s: string, n: number) => { const c = [...s]; return c.length > n ? `${c.slice(0, n - 1).join('')}…` : s; };
+export const cut = (s: string, n: number) => { const c = [...s]; return c.length > n ? `${c.slice(0, n - 1).join('')}…` : s; };
 
 /** 원판. 돌 때 이름은 반대로 돌려서 늘 똑바로 읽힌다 */
 export default function Wheel({ on, rot, win }: { on: Member[]; rot: number; win: number | null }) {

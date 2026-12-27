@@ -62,7 +62,7 @@ export default function HomePage() {
         </div>
         <div>
           {on ? <><div className="hd"><h2>오늘 다른 {k.task}</h2><Link className="lk row" href="/chores">요일판 보기</Link></div>
-            <div className="panel">{rest.map(t => { const m = memberOf(home, t.who); return <button type="button" className={`li${t.mark ? ' d' : ''}`} key={t.key} onClick={() => setOpen(t)}><Mag m={m} /><div className="grow"><b>{t.name}</b><span className="sub">{m?.name ?? (t.mark?.who || '담당 없음')}, {t.time || '룰렛으로 뽑은 일'}</span></div><span className="tag">{t.mark ? (t.mark.st === 'skip' ? '건너뜀' : '끝냄') : '예정'}</span></button>; })}{!rest.length && <div className="empty">오늘은 다른 {jo(k.task, '이', '가')} 없어요</div>}</div></>
+            <div className="panel">{rest.map(t => { const m = memberOf(home, t.who); return <button type="button" className={`li${t.mark ? ' d' : ''}`} key={t.key} onClick={() => setOpen(t)}><Mag m={m} /><div className="grow"><b>{t.name}</b><span className="sub">{m?.name ?? (t.mark?.who || '담당 없음')}, {t.time || '뽑기로 정한 일'}</span></div><span className="tag">{t.mark ? (t.mark.st === 'skip' ? '건너뜀' : '끝냄') : '예정'}</span></button>; })}{!rest.length && <div className="empty">오늘은 다른 {jo(k.task, '이', '가')} 없어요</div>}</div></>
           : ready && g.task && <><div className="hd"><h2>{k.task}</h2></div>
             <div className="panel"><Link className="li" href="/chores/start"><Pic k="dish" /><div className="grow"><b>{k.task}도 함께 정리해 볼까요?</b><span className="sub">자주 하는 일을 고르면 바로 시작돼요</span></div><Icon n="go" /></Link></div></>}
         </div>

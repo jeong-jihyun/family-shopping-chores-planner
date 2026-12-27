@@ -22,7 +22,7 @@ export default function AddDialog({ onClose }: { onClose: () => void }) {
     {full ? <p style={{ margin: '4px 0 0' }}>한 그룹에 {MEMBER_MAX}명까지 함께 쓸 수 있어요.</p> : <form onSubmit={e => { e.preventDefault(); add(); }}>
       <label className="f" htmlFor="a-name" style={{ marginTop: 4 }}>{mine ? '먼저 내 이름' : '더할 사람 이름'}</label>
       <div className="row"><input className="in grow" id="a-name" value={name} maxLength={MEMBER_NAME_MAX} placeholder={mine ? k.me : k.who} autoComplete="off" enterKeyHint="done" onChange={e => { setName(e.target.value); setErr(''); }} onKeyDown={onEnter} /><button className="btn" disabled={busy}>{mine ? '정하기' : '더하기'}</button></div>
-      <p className="err" role="alert">{err}</p><p className="sub" role="status" style={{ marginTop: 4 }}>{ok || '초대하지 않아도 담당과 룰렛에 바로 쓸 수 있어요.'}</p>
+      <p className="err" role="alert">{err}</p><p className="sub" role="status" style={{ marginTop: 4 }}>{ok || '초대하지 않아도 담당과 뽑기에 바로 쓸 수 있어요.'}</p>
     </form>}
     {home.members.length > 0 && <div className="chips wrap" style={{ marginTop: 14 }}>{home.members.map(m => <span key={m.id} className="chip who"><Mag m={m} size="t" />{m.name}</span>)}</div>}
     <button type="button" className="btn o w" style={{ marginTop: 18 }} onClick={onClose}>다 더했어요</button>
