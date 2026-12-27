@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addMember, checkChore, checkMember, draftOf, emptyChores, mark, missed, moveOnce, picOf, removeChore, removeMember, restoreChores, saveChore, tasksOn, tidyChores, unmark, type ChoreState } from '../lib/chores.ts';
+import { addMember, freeName, guestName, renameMember, checkChore, checkMember, draftOf, emptyChores, mark, missed, moveOnce, picOf, removeChore, removeMember, restoreChores, saveChore, tasksOn, tidyChores, unmark, type ChoreState } from '../lib/chores.ts';
 import { addDays, dow, weekOf } from '../lib/day.ts';
 import { emptyHome, restore } from '../lib/shopping.ts';
 
@@ -48,8 +48,13 @@ test('입력 규칙', () => {
   const h = base(), ok = { name: '거실 정리', time: '10:00', min: 20, days: { 0: null } }; assert.equal(checkChore(h, ok), null);
   assert.match(checkChore(h, { ...ok, name: ' ' })!, /이름/); assert.match(checkChore(h, { ...ok, name: '분리수거' })!, /같은 이름/); assert.equal(checkChore(h, { ...ok, name: '분리수거' }, 'trash'), null);
   assert.match(checkChore(h, { ...ok, days: {} })!, /요일/); assert.match(checkChore(h, { ...ok, time: '' })!, /시각/); for (const min of [4, 301, 1.5, NaN]) assert.match(checkChore(h, { ...ok, min })!, /시간/);
-  assert.match(checkMember(h, '아빠')!, /같은 이름/); assert.equal(checkMember(h, '아빠', 'a'), null); assert.match(checkMember(h, '가'.repeat(11))!, /10자/);
+  assert.equal(checkMember(h, '아빠'), null); assert.match(checkMember(h, '가'.repeat(11))!, /10자/);
   let f = h; for (let i = 0; i < 10; i++) f = addMember(f, `가족${i}`, `x${i}`); assert.match(checkMember(f, '새사람')!, /12개/); assert.equal(new Set(f.members.map(m => m.color)).size, 6);
+});
+test('같은 이름은 번호를 붙여 받는다', () => {
+  const nm = (h: ChoreState) => h.members.map(m => m.name).join(); let h = addMember(addMember(base(), '아빠', 'c'), ' 아빠 ', 'd'); assert.equal(nm(h), '아빠,첫째,아빠 2,아빠 3');
+  assert.equal(nm(renameMember(h, 'b', '아빠')), '아빠,아빠 4,아빠 2,아빠 3'); assert.equal(nm(renameMember(h, 'c', '아빠 2')), nm(h)); h = addMember(h, '가'.repeat(10), 'e'); assert.equal(freeName(h.members, '가'.repeat(10)), `${'가'.repeat(8)} 2`);
+  assert.equal(guestName([]), '초대 1'); assert.equal(guestName([{ name: '초대 1' }, { name: '초대 3' }]), '초대 2');
 });
 test('12주 지난 기록만 정리', () => {
   let h = base('2026-01-01'); h = mark(h, tasksOn(h, '2026-09-02')[0], 'done'); h = mark(h, tasksOn(h, SAT)[0], 'done'); assert.equal(Object.keys(tidyChores(h, SAT).marks).length, 1); const c = tidyChores(h, SAT); assert.equal(tidyChores(c, SAT), c);

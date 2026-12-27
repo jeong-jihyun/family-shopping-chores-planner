@@ -4,7 +4,7 @@
    - 함께 쓰는 그룹은 폰에 먼저 저장하고 서버와 맞춘다. base는 서버와 마지막으로 맞춘 내용, doc은 지금 내용이라 둘이 다르면 아직 안 보낸 것이 있다. */
 import { useSyncExternalStore } from 'react';
 import { MSG, rpc, signedIn, signOut, type Reply } from './api';
-import type { Member } from './chores';
+import { freeName, type Member } from './chores';
 import { dayKey } from './day';
 import { FAVS, type Kind } from './kinds';
 import { emptyHome, restore, tidy, type Home } from './shopping';
@@ -165,9 +165,14 @@ export async function shareLocal(): Promise<string | null> {
 }
 /** 로그인한 뒤 서버에 옮길 것이 있는지. 적어 둔 것이 있거나, 아직 그룹이 하나도 없을 때 */
 export const unsaved = (): Home | null => { const h = getLocal(); return !blank(h) || !getDisk().groups.length ? h : null; };
-export const invite = (name: string, code = true) => ask('salim_invite', { g: cur(), p_id: newId(), p_name: name, p_code: code });
+/** 같은 이름은 번호를 붙여 부탁한다. 그사이 다른 폰이 같은 이름을 만들었으면 다음 번호로 다시 */
+async function askName(fn: string, args: Record<string, unknown>, used: { id: string; name: string }[], name: string, id?: string): Promise<Reply> {
+  const list = [...used];
+  for (;;) { const n = freeName(list, name, id), r = await ask(fn, { ...args, p_name: n }); if (r.err !== MSG.name || list.length > used.length + 12) return r; list.push({ id: '', name: n }); }
+}
+export const invite = (name: string, code = true) => askName('salim_invite', { g: cur(), p_id: newId(), p_code: code }, get().group.members, name);
 export const codeFor = (id: string) => ask('salim_code', { g: cur(), p_id: id });
-export const renamePerson = (id: string, name: string) => ask('salim_rename', { g: cur(), p_id: id, p_name: name });
+export const renamePerson = (id: string, name: string) => askName('salim_rename', { g: cur(), p_id: id }, get().group.members, name, id);
 export const removePerson = (id: string) => ask('salim_remove', { g: cur(), p_id: id });
 export const updateGroup = (p: Partial<Pick<Meta, 'name' | 'shop' | 'task'>>) => { const g = { ...get().group, ...p }; return ask('salim_update', { g: g.id, p_name: g.name, p_shop: g.shop, p_task: g.task }); };
 export const dropGroup = () => ask('salim_drop', { g: cur() });
@@ -175,7 +180,7 @@ export type Peek = { id: string; kind: Kind; name: string; who: string; from: st
 export async function peek(code: string): Promise<{ err: string } | Peek> { try { const r = await rpc('salim_peek', { p_key: getDisk().key, p_code: code }); return r.err ? { err: MSG[r.err] ?? MSG.bad } : r as unknown as Peek; } catch { return { err: MSG.net }; } }
 export async function join(code: string, name: string): Promise<string | null> {
   setDisk({}); // 열쇠를 먼저 폰에 남긴다. 들어간 뒤 저장에 실패하면 다시 못 들어가기 때문
-  const r = await ask('salim_join', { p_code: code, p_name: name }); if (r.err) return r.err; openGroup(r.id as string); return null;
+  const r = await askName('salim_join', { p_code: code }, [], name); if (r.err) return r.err; openGroup(r.id as string); return null;
 }
 /** 로그인으로 보던 그룹은 이 폰에서 치운다. 코드로 들어간 그룹은 남는다 */
 export async function logout() { await sync(); await signOut(); disk = null; await sync(); if (!getDisk().groups.length || off) setDisk({ groups: getDisk().groups.filter(g => !g.mine) }); setDisk({ cur: null }); toast = null; ping(); }

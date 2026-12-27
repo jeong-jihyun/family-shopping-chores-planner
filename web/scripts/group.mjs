@@ -12,14 +12,18 @@ try {
 const A = await phone(), Bb = await phone();
 // A: 로그인 없이 쓰다가 초대하면 내 이름 → 로그인 → 코드. 적어 둔 것이 그대로 옮겨진다
 await A.p.goto(base + '/shopping'); await A.add('우유 2'); await A.add('두부'); await A.L('사람').click(); await A.B('초대').click();
-await A.B('초대 코드 만들기').click(); await A.T('이름을 적어 주세요').waitFor(); await A.p.getByLabel('여기서 쓸 내 이름').fill('아빠'); await A.p.getByLabel('그룹에서 부를 이름').fill('둘째'); await A.shot('invite'); await A.B('초대 코드 만들기').click();
-await A.T('로그인').first().waitFor(); await A.shot('login'); await A.B('카카오로 계속하기').click(); await A.T('둘째 초대').waitFor(); await A.p.locator('.code b').waitFor(); await A.shot('send');
+await A.B('초대 코드 만들기').click(); await A.T('이름을 적어 주세요').waitFor(); await A.p.getByLabel('여기서 쓸 내 이름').fill('아빠'); assert.equal(await A.p.locator('dialog input').count(), 1); await A.shot('invite'); await A.B('초대 코드 만들기').click();
+await A.T('로그인').first().waitFor(); await A.shot('login'); await A.B('카카오로 계속하기').click(); await A.T('초대 코드 보내기').waitFor(); await A.p.locator('.code b').waitFor(); await A.shot('send');
 const code = (await A.p.locator('.code b').innerText()), text = await A.p.locator('.msg p').innerText(); assert.match(code, /^[A-Z2-9]{3}-[A-Z2-9]{3}$/); assert.match(text, /아빠님이 살림당번 '우리집' 그룹에 초대했어요/); const link = text.match(/http\S+/)[0]; assert.match(await A.L('문자로 보내기').getAttribute('href'), /^sms:/);
 await A.B('카카오톡으로 보내기').click(); await A.B('닫기').click(); await A.T(`코드 ${code}`).waitFor(); await A.shot('people');
 // B: 링크로 들어온다. 로그인 없음
 await Bb.p.goto(base + '/groups'); await Bb.B('초대 코드로 들어가기').click(); await Bb.p.locator('#j-code').fill('ZZZ-ZZZ'); await Bb.B('확인').click(); await Bb.p.getByText('맞는 초대가 없어요').waitFor(); await Bb.p.locator('#j-code').fill(code.toLowerCase()); await Bb.shot('code'); await Bb.B('확인').click();
-await Bb.T('아빠님이 초대했어요').waitFor(); assert.equal(await Bb.p.locator('#j-name').inputValue(), '둘째'); await Bb.shot('join'); await Bb.B('들어가기').click(); await Bb.p.waitForURL(base + '/'); await Bb.T('장 볼 것 2개').waitFor(); await Bb.shot('joined'); assert.equal(await Bb.B('로그인').count(), 0);
-await A.p.locator('.panel').first().getByText('둘째').waitFor(); await Bb.p.goto(link); await Bb.p.getByRole('alert').first().waitFor(); // 쓴 코드는 다시 못 쓴다
+await Bb.T('아빠님이 초대했어요').waitFor(); assert.equal(await Bb.p.locator('#j-name').inputValue(), ''); await Bb.B('들어가기').click(); await Bb.T('이름을 적어 주세요').waitFor(); await Bb.p.locator('#j-name').fill('둘째'); await Bb.shot('join'); await Bb.B('들어가기').click(); await Bb.p.waitForURL(base + '/'); await Bb.T('장 볼 것 2개').waitFor(); await Bb.shot('joined'); assert.equal(await Bb.B('로그인').count(), 0);
+await A.p.locator('.panel').first().getByText('둘째').waitFor();
+// 같은 이름을 적어도 막지 않고 번호를 붙인다. 다시 원래 이름으로 바꾼다
+await A.B('둘째 이름 고치기').click(); await A.p.locator('#m-name').fill('아빠'); await A.B('저장').click(); await A.B('아빠 2 이름 고치기').click(); await A.shot('same'); await A.p.locator('#m-name').fill('둘째'); await A.B('저장').click(); await A.B('둘째 이름 고치기').waitFor();
+await A.B('초대').click(); await A.shot('invite2'); await A.B('초대 코드 만들기').click(); await A.T('초대 코드 보내기').waitFor(); await A.B('닫기').click(); await A.B('초대 1 삭제').click(); await A.B('삭제').click(); await A.B('초대 1 삭제').waitFor({ state: 'detached' });
+ await Bb.p.goto(link); await Bb.p.getByRole('alert').first().waitFor(); // 쓴 코드는 다시 못 쓴다
 // 서로 바꾼 것이 보이고, 끊긴 동안 양쪽이 고친 것도 합쳐진다
 await Bb.p.goto(base + '/shopping'); await A.L('장보기').click(); await Bb.add('계란 3'); await A.B('계란 3개 고치기').waitFor(); await A.p.getByRole('checkbox', { name: '두부 담음', exact: true }).click(); await Bb.p.getByRole('checkbox', { name: '두부 담음 취소' }).waitFor();
 await Bb.ctx.setOffline(true); await Bb.add('바나나'); await Bb.B('우유 2개 고치기').click(); await Bb.p.getByLabel('메모 (선택)').fill('저지방'); await Bb.B('저장').click(); await Bb.p.getByText('인터넷이 끊겼어요').waitFor(); await Bb.shot('offline'); await A.add('대파'); await A.p.getByRole('checkbox', { name: '우유 담음', exact: true }).click(); await A.p.waitForTimeout(900);

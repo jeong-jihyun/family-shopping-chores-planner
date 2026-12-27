@@ -90,19 +90,26 @@ export const removeChore = <H extends ChoreState>(h: H, id: string): H =>
 /** 룰렛으로 넣은 한 번짜리 일을 뺀다. 끝낸 기록이 있으면 함께 지운다 */
 export const removeOnce = <H extends ChoreState>(h: H, t: Task): H => ({ ...h, once: h.once.filter(c => c.id !== t.chore), marks: without(h.marks, t.key), moves: without(h.moves, t.key) });
 
+/** 같은 이름이 있으면 '엄마 2'처럼 번호를 붙인다. id는 이름을 바꾸는 본인 */
+export function freeName(members: { id: string; name: string }[], name: string, id?: string): string {
+  const n = name.trim(), has = (x: string) => members.some(m => m.name === x && m.id !== id); if (!has(n)) return n;
+  for (let i = 2; ; i++) { const x = `${[...n].slice(0, MEMBER_NAME_MAX - 1 - `${i}`.length).join('').trimEnd()} ${i}`; if (!has(x)) return x; }
+}
+/** 초대받은 사람이 들어와 자기 이름을 적기 전까지 쓰는 이름 */
+export const GUEST = /^초대 \d+$/;
+export const guestName = (members: { name: string }[]) => { let i = 1; while (members.some(m => m.name === `초대 ${i}`)) i++; return `초대 ${i}`; };
 export function checkMember(h: ChoreState, name: string, id?: string): string | null {
   const n = name.trim();
   if (!n) return '이름을 적어 주세요';
   if (n.length > MEMBER_NAME_MAX) return `이름은 ${MEMBER_NAME_MAX}자까지 적을 수 있어요`;
-  if (h.members.some(m => m.name === n && m.id !== id)) return '같은 이름이 있어요';
   if (!id && h.members.length >= MEMBER_MAX) return `이름표는 ${MEMBER_MAX}개까지 만들 수 있어요`;
   return null;
 }
 export function addMember<H extends ChoreState>(h: H, name: string, id: string): H {
   const used = (c: number) => h.members.filter(m => m.color === c).length, color = [0, 1, 2, 3, 4, 5].reduce((a, c) => (used(c) < used(a) ? c : a), 0);
-  return { ...h, members: [...h.members, { id, name: name.trim(), color }], me: h.me ?? id };
+  return { ...h, members: [...h.members, { id, name: freeName(h.members, name), color }], me: h.me ?? id };
 }
-export const renameMember = <H extends ChoreState>(h: H, id: string, name: string): H => ({ ...h, members: h.members.map(m => (m.id === id ? { ...m, name: name.trim() } : m)) });
+export const renameMember = <H extends ChoreState>(h: H, id: string, name: string): H => ({ ...h, members: h.members.map(m => (m.id === id ? { ...m, name: freeName(h.members, name, id) } : m)) });
 /** 이름표를 떼면 맡던 일은 '담당 없음'이 되고, 끝낸 기록은 이름과 함께 남는다 */
 export const removeMember = <H extends ChoreState>(h: H, id: string): H => id === h.me ? h : ({ ...h, members: h.members.filter(m => m.id !== id),
   chores: h.chores.map(c => ({ ...c, slots: c.slots.map(s => (s.who === id ? { ...s, who: null } : s)) })), once: h.once.map(c => (c.who === id ? { ...c, who: null } : c)), moves: Object.fromEntries(Object.entries(h.moves).map(([k, w]) => [k, w === id ? null : w])) });
