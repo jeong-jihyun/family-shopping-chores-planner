@@ -11,7 +11,7 @@ import { emptyHome, restore, tidy, type Home } from './shopping';
 import { docOf, patch, same, type Doc } from './sync';
 
 export type Person = Member & { on: boolean; owner: boolean; code: string | null };
-export type Meta = { id: string; kind: Kind; name: string; shop: boolean; task: boolean; mine: boolean; me: string; members: Person[]; local: boolean };
+export type Meta = { id: string; kind: Kind; name: string; shop: boolean; task: boolean; mine: boolean; me: string; members: Person[]; local: boolean; /** 열려 있는 장보기 부탁 링크 */ link?: { t: string; exp: string } | null };
 type Shared = Omit<Meta, 'local'> & { ver: number; base: Doc; doc: Doc };
 type Disk = { key: string; cur: string | null; shop: boolean; task: boolean; groups: Shared[] };
 export type View = { home: Home; group: Meta; groups: { meta: Meta; home: Home }[]; pick: boolean; signed: boolean; off: boolean };
@@ -68,6 +68,8 @@ let clock: ReturnType<typeof setInterval> | undefined;
 function start() {
   // 앱을 새로 열면 처음 만든 방으로 들어간다. 여는 동안에는 고른 그룹을 기억한다
   day = dayKey(); try { if (!sessionStorage.getItem(OPEN)) { sessionStorage.setItem(OPEN, '1'); setDisk({ cur: null }); view = null; } } catch { /* 비공개 모드 */ }
+  // 알림을 눌러 열었으면 그 그룹으로 간다
+  const at = new URLSearchParams(location.search).get('g'); if (at) { setDisk({ cur: at }); view = null; history.replaceState(history.state, '', location.pathname + location.hash); }
   addEventListener('storage', other); addEventListener('online', online); document.addEventListener('visibilitychange', wake); clock = setInterval(wake, 5000); sync();
 }
 function stop() { clearInterval(clock); removeEventListener('storage', other); removeEventListener('online', online); document.removeEventListener('visibilitychange', wake); }
@@ -175,6 +177,9 @@ export const codeFor = (id: string) => ask('salim_code', { g: cur(), p_id: id })
 export const renamePerson = (id: string, name: string) => askName('salim_rename', { g: cur(), p_id: id }, get().group.members, name, id);
 export const removePerson = (id: string) => ask('salim_remove', { g: cur(), p_id: id });
 export const updateGroup = (p: Partial<Pick<Meta, 'name' | 'shop' | 'task'>>) => { const g = { ...get().group, ...p }; return ask('salim_update', { g: g.id, p_name: g.name, p_shop: g.shop, p_task: g.task }); };
+export const openLink = () => ask('salim_link_open', { g: cur() });
+export const closeLink = () => ask('salim_link_close', { g: cur() });
+export const deviceKey = () => { const d = getDisk(); setDisk({}); return d.key; };
 export const dropGroup = () => ask('salim_drop', { g: cur() });
 export type Peek = { id: string; kind: Kind; name: string; who: string; from: string; in: boolean; members: Member[] };
 export async function peek(code: string): Promise<{ err: string } | Peek> { try { const r = await rpc('salim_peek', { p_key: getDisk().key, p_code: code }); return r.err ? { err: MSG[r.err] ?? MSG.bad } : r as unknown as Peek; } catch { return { err: MSG.net }; } }

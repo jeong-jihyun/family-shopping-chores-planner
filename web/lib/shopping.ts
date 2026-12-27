@@ -2,7 +2,7 @@
 import { emptyChores, restoreChores, tidyChores, type ChoreState } from './chores.ts';
 import { WORD_CORNER } from './words.ts';
 
-export type Item = { id: string; name: string; qty: number; memo: string; corner: number; done: boolean; doneAt: string | null };
+export type Item = { id: string; name: string; qty: number; memo: string; corner: number; done: boolean; doneAt: string | null; /** 부탁 링크를 받은 사람이 담았다 */ guest?: true };
 /** 실제로 담은 적이 있는 물건. 잘못 적고 지운 것은 배우지 않는다 */
 export type Bought = { name: string; corner: number; n: number };
 export type Home = { v: 1; house: string; items: Item[]; favs: string[]; bought: Bought[] } & ChoreState;
@@ -62,9 +62,10 @@ function learn(list: Bought[], x: Item, by: 1 | -1): Bought[] {
   // 많이 산 것부터 두고, 200개가 넘으면 가장 적게 산 것을 버린다. 방금 산 것은 같은 횟수 가운데 앞에 둔다
   return n > 0 ? [{ name: x.name, corner: x.corner, n }, ...rest].sort((a, b) => b.n - a.n).slice(0, BOUGHT_MAX) : rest;
 }
+const strip = ({ guest: _, ...x }: Item): Item => x;
 export function toggleItem(h: Home, id: string, today: string): Home {
   const x = h.items.find(i => i.id === id); if (!x) return h;
-  return { ...h, bought: learn(h.bought, x, x.done ? -1 : 1), items: h.items.map(i => (i === x ? { ...x, done: !x.done, doneAt: x.done ? null : today } : i)) };
+  return { ...h, bought: learn(h.bought, x, x.done ? -1 : 1), items: h.items.map(i => (i === x ? { ...strip(x), done: !x.done, doneAt: x.done ? null : today } : i)) };
 }
 export const removeItem = (h: Home, id: string): Home => ({ ...h, items: h.items.filter(x => x.id !== id) });
 export const clearDone = (h: Home): Home => ({ ...h, items: h.items.filter(x => !x.done) });
@@ -97,7 +98,7 @@ export function restore(raw: unknown): Home {
     if (!x || typeof x.id !== 'string' || typeof x.name !== 'string' || !x.name.trim()) return [];
     const qty = Number.isInteger(x.qty) && x.qty >= 1 && x.qty <= QTY_MAX ? x.qty : 1;
     const corner = Number.isInteger(x.corner) && x.corner >= 0 && x.corner < CORNERS.length ? x.corner : guessCorner(x.name);
-    return [{ id: x.id, name: x.name.slice(0, NAME_MAX), qty, memo: typeof x.memo === 'string' ? x.memo.slice(0, MEMO_MAX) : '', corner, done: x.done === true, doneAt: typeof x.doneAt === 'string' ? x.doneAt : null }];
+    return [{ id: x.id, name: x.name.slice(0, NAME_MAX), qty, memo: typeof x.memo === 'string' ? x.memo.slice(0, MEMO_MAX) : '', corner, done: x.done === true, doneAt: typeof x.doneAt === 'string' ? x.doneAt : null, ...(x.done === true && x.guest === true ? { guest: true as const } : {}) }];
   }) : [];
   return { ...restoreChores(r), v: 1, house: typeof r.house === 'string' && r.house.trim() ? r.house.slice(0, 10) : e.house, items, favs: Array.isArray(r.favs) ? [...new Set(r.favs.filter((f): f is string => typeof f === 'string' && !!f.trim()))] : e.favs,
     bought: Array.isArray(r.bought) ? r.bought.flatMap((b): Bought[] => b && typeof b.name === 'string' && b.name && Number.isInteger(b.n) && b.n > 0 ? [{ name: b.name, n: b.n, corner: Number.isInteger(b.corner) && b.corner >= 0 && b.corner < CORNERS.length ? b.corner : guessCorner(b.name) }] : []).slice(0, BOUGHT_MAX) : [] };

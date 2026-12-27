@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import BuyDialog, { until } from '@/components/BuyDialog';
 import FavDialog from '@/components/FavDialog';
 import ItemDialog from '@/components/ItemDialog';
 import NameInput from '@/components/NameInput';
@@ -9,7 +10,7 @@ import { dayKey } from '@/lib/day';
 import { WORDS } from '@/lib/kinds';
 import { BAG } from '@/lib/pics';
 import { addItem, clearDone, left, NAME_MAX, parseLine, removeItem, toggleItem, type Item } from '@/lib/shopping';
-import { act, newId, say, useGroup, useHome, useReady } from '@/lib/store';
+import { act, closeLink, newId, say, useGroup, useHome, useReady } from '@/lib/store';
 
 type Filter = 'all' | 'todo' | 'done';
 const EMPTY: Record<Filter, [string, string]> = {
@@ -18,7 +19,7 @@ const EMPTY: Record<Filter, [string, string]> = {
   done: ['아직 담은 물건이 없어요', '물건 앞의 칸을 누르면 여기로 모여요'],
 };
 export default function Shopping() {
-  const k = WORDS[useGroup().kind], filters: [Filter, string][] = [['all', '전체'], ['todo', k.todo], ['done', k.got]];
+  const g = useGroup(), k = WORDS[g.kind], [buy, setBuy] = useState(false), filters: [Filter, string][] = [['all', '전체'], ['todo', k.todo], ['done', k.got]];
   const home = useHome(), ready = useReady(), input = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<Filter>('all'), [edit, setEdit] = useState<Item | null>(null), [text, setText] = useState(''), [favs, setFavs] = useState(false);
   const n = left(home).length, done = home.items.length - n;
@@ -29,7 +30,8 @@ export default function Shopping() {
   };
   return (
     <>
-      <h1 style={{ marginBottom: 14 }}>{k.shop}</h1>
+      <div className="row sp" style={{ marginBottom: 14 }}><h1>{k.shop}</h1>{ready && <button type="button" className="btn s m" onClick={() => setBuy(true)}><Icon n="link" />{k.shop} 부탁</button>}</div>
+      {ready && g.link && <div className="panel p ask lkd"><div className="grow"><b>부탁 링크가 열려 있어요</b><p className="sub">{until(g.link.exp)}에 닫혀요</p></div><button type="button" className="btn o m" onClick={async () => { const r = await closeLink(); say(r.err ?? '부탁 링크를 닫았어요'); }}>지금 닫기</button></div>}
       <div className="g2">
         <div>
           <form className="row" style={{ gap: 8 }} onSubmit={e => {
@@ -56,7 +58,7 @@ export default function Shopping() {
             {ready && list.map(x => (
               <div key={x.id} className={`li${x.done ? ' d' : ''}`}>
                 <Check on={x.done} label={x.done ? `${x.name} 담음 취소` : `${x.name} 담음`} onClick={() => act(h => toggleItem(h, x.id, dayKey()))} />
-                <button type="button" className="grow" style={{ textAlign: 'left', minHeight: 48 }} aria-label={`${x.name} ${x.qty}개 고치기`} onClick={() => setEdit(x)}><b>{x.name} {x.qty}개</b>{x.memo && <span className="sub">{x.memo}</span>}</button>
+                <button type="button" className="grow" style={{ textAlign: 'left', minHeight: 48 }} aria-label={`${x.name} ${x.qty}개 고치기`} onClick={() => setEdit(x)}><b>{x.name} {x.qty}개</b>{(x.memo || x.guest) && <span className="sub">{[x.memo, x.guest && '부탁받은 사람이 담았어요'].filter(Boolean).join(', ')}</span>}</button>
                 <button type="button" className="back" style={{ margin: '0 -10px 0 0', color: 'var(--mute)' }} aria-label={`${x.name} 지우기`} onClick={() => act(h => removeItem(h, x.id), `${x.name} 지웠어요`)}><Icon n="x" /></button>
               </div>
             ))}
@@ -66,6 +68,7 @@ export default function Shopping() {
           {done > 0 && <button type="button" className="btn o w" style={{ marginTop: 10 }} onClick={() => act(clearDone, `담은 물건 ${done}개를 정리했어요`)}>담은 물건 {done}개 정리</button>}
         </div>
       </div>
+      {buy && <BuyDialog onClose={() => setBuy(false)} />}
       {favs && <FavDialog onClose={() => setFavs(false)} />}
       {edit && <ItemDialog item={edit} onClose={() => setEdit(null)} />}
     </>

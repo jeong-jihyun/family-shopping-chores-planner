@@ -1,8 +1,7 @@
-/* 함께 쓰기 서버(Supabase, noshow-zero 프로젝트의 salim_ 칸)와 로그인.
-   아래 두 값은 브라우저에 공개되는 값이라 비밀이 아니다. 권한은 db/*.sql의 함수가 지킨다. */
+/* 함께 쓰기 서버 부르기와 로그인 */
 import type { SupabaseClient } from '@supabase/supabase-js';
-const URL_ = process.env.NEXT_PUBLIC_SALIM_API || 'https://vvnbwfkmjaxgwjfrrbvk.supabase.co';
-const PUB = 'sb_publishable_euxWhCbSijGQmKVjqc5imQ_sxpbcxJ_', AUTH = 'salim.auth';
+import { API_URL as URL_, PUB } from './public';
+const AUTH = 'salim.auth';
 let client: Promise<SupabaseClient> | null = null;
 /** 로그인할 때만 필요하므로 그때 불러온다 */
 const auth = () => (client ??= import('@supabase/supabase-js').then(m => m.createClient(URL_, PUB, { auth: { flowType: 'pkce', storageKey: AUTH, detectSessionInUrl: false } })));
@@ -34,6 +33,6 @@ export async function finishSignIn(): Promise<boolean> {
 export const signOut = async () => { await (await auth()).auth.signOut({ scope: 'local' }).catch(() => {}); try { localStorage.removeItem(AUTH); } catch { /* 저장 공간을 못 쓰는 폰 */ } };
 export const MSG: Record<string, string> = {
   login: '로그인이 필요해요', many: '그룹은 10개까지 만들 수 있어요', full: '한 그룹에 12명까지 함께 쓸 수 있어요', name: '이미 있는 이름이에요', out: '이 그룹에 들어가 있지 않아요',
-  code: '맞는 초대가 없어요. 코드를 다시 확인해 주세요', slow: '여러 번 틀려서 잠시 막았어요. 10분 뒤에 다시 해 주세요', in: '이미 들어와 있는 그룹이에요', owner: '그룹을 만든 사람만 할 수 있어요', gone: '이미 없어진 초대예요', bad: '적은 내용을 다시 확인해 주세요',
+  code: '맞는 초대가 없어요. 코드를 다시 확인해 주세요', slow: '여러 번 틀려서 잠시 막았어요. 10분 뒤에 다시 해 주세요', in: '이미 들어와 있는 그룹이에요', owner: '그룹을 만든 사람만 할 수 있어요', gone: '이미 없어진 초대예요', nogroup: '함께 쓰는 그룹이 있어야 알림을 받을 수 있어요', closed: '부탁 링크가 닫혔어요', bad: '적은 내용을 다시 확인해 주세요',
   net: '인터넷에 연결되지 않았어요. 잠시 뒤 다시 해 주세요', big: '기록이 너무 많아요. 담은 물건을 정리해 주세요',
 };

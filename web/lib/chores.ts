@@ -1,5 +1,5 @@
 /* 집안일 규칙. 화면과 분리된 순수 함수라 tests/에서 그대로 시험한다. */
-import { addDays, dow, weekOf } from './day.ts';
+import { addDays, dayKey, dow, weekOf } from './day.ts';
 
 export type Member = { id: string; name: string; color: number };
 /** 요일마다 담당과 '언제부터'를 둔다. 오늘 새로 만든 일이 지난 요일에 '못 한 일'로 나오지 않게 */
@@ -13,11 +13,13 @@ export type Once = { id: string; date: string; name: string; who: string | null 
 export type Share = { w: number; off: number[]; no: string[] };
 /** 마지막으로 나누기를 정한 주(첫날). every면 매주 이대로 */
 export type Plan = { week: string; every: boolean };
-export type ChoreState = { members: Member[]; me: string | null; chores: Chore[]; once: Once[]; marks: Record<string, Mark>; moves: Record<string, string | null>; shares: Record<string, Share>; plan: Plan | null; weekStart: 0 | 6 };
+/** 바꾸기 부탁. a는 부탁하는 사람의 일, b는 대신 할 일(없으면 부탁만). 이름은 알림에 쓰려고 함께 적어 둔다 */
+export type Ask = { id: string; from: string; to: string; a: string; b: string | null; an: string; bn: string; why: string; at: number; st: 'wait' | 'ok' | 'no' };
+export type ChoreState = { members: Member[]; me: string | null; chores: Chore[]; once: Once[]; marks: Record<string, Mark>; moves: Record<string, string | null>; shares: Record<string, Share>; plan: Plan | null; asks: Ask[]; weekStart: 0 | 6 };
 export type Task = { key: string; date: string; chore: string; name: string; time: string; min: number; who: string | null; mark: Mark | null; once?: boolean };
 
 export const MEMBER_MAX = 12, MEMBER_NAME_MAX = 10, CHORE_NAME_MAX = 20, CHORE_MAX = 40, KEEP_DAYS = 84;
-export const emptyChores = (): ChoreState => ({ members: [], me: null, chores: [], once: [], marks: {}, moves: {}, shares: {}, plan: null, weekStart: 0 });
+export const emptyChores = (): ChoreState => ({ members: [], me: null, chores: [], once: [], marks: {}, moves: {}, shares: {}, plan: null, asks: [], weekStart: 0 });
 
 export const PACK: { id: string; name: string; days: number[]; time: string; min: number }[] = [
   { id: 'cook', name: '저녁 준비', days: [0, 1, 2, 3, 4, 5, 6], time: '18:30', min: 40 },
@@ -122,7 +124,8 @@ export const removeMember = <H extends ChoreState>(h: H, id: string): H => id ==
 
 /** 12주가 지난 기록은 정리한다 */
 export function tidyChores<H extends ChoreState>(h: H, today: string): H {
-  const from = addDays(today, -KEEP_DAYS), old = (k: string) => k.slice(0, 10) < from;
+  const from = addDays(today, -KEEP_DAYS), old = (k: string) => k.slice(0, 10) < from, gone = addDays(today, -2);
+  if (h.asks.some(x => dayKey(new Date(x.at)) < gone)) h = { ...h, asks: h.asks.filter(x => dayKey(new Date(x.at)) >= gone) };
   if (![...Object.keys(h.marks), ...Object.keys(h.moves), ...h.once.map(c => c.date)].some(old)) return h;
   const keep = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => !old(k)));
   return { ...h, once: h.once.filter(c => !old(c.date)), marks: keep(h.marks), moves: keep(h.moves) };
@@ -146,5 +149,7 @@ export function restoreChores(r: Record<string, unknown>): ChoreState {
   const shares: ChoreState['shares'] = {}, p = r.plan;
   if (obj(r.shares)) for (const [k, s] of Object.entries(r.shares)) if (who(k) && obj(s) && typeof s.w === 'number' && s.w >= 0 && s.w <= 1) shares[k] = { w: s.w, off: Array.isArray(s.off) ? s.off.filter((d): d is number => Number.isInteger(d) && d >= 0 && d < 7) : [], no: Array.isArray(s.no) ? s.no.filter(str) : [] };
   const plan = obj(p) && typeof p.week === 'string' && DATE.test(p.week) ? { week: p.week, every: p.every === true } : null;
-  return { ...e, members, me: who(r.me) ?? members[0]?.id ?? null, chores, once, marks, moves, shares, plan, weekStart: r.weekStart === 6 ? 6 : 0 };
+  const asks = Array.isArray(r.asks) ? r.asks.flatMap((x): Ask[] => obj(x) && str(x.id) && who(x.from) && who(x.to) && typeof x.a === 'string' && KEY.test(x.a) && (x.b === null || (typeof x.b === 'string' && KEY.test(x.b))) && Number.isFinite(x.at) && (x.st === 'wait' || x.st === 'ok' || x.st === 'no')
+    ? [{ id: x.id, from: x.from as string, to: x.to as string, a: x.a, b: x.b, an: String(x.an ?? '').slice(0, CHORE_NAME_MAX), bn: String(x.bn ?? '').slice(0, CHORE_NAME_MAX), why: String(x.why ?? '').slice(0, 60), at: Number(x.at), st: x.st }] : []) : [];
+  return { ...e, members, me: who(r.me) ?? members[0]?.id ?? null, chores, once, marks, moves, shares, plan, asks, weekStart: r.weekStart === 6 ? 6 : 0 };
 }

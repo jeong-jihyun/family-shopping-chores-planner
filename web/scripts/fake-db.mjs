@@ -6,7 +6,7 @@ export async function open() {
   await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;`);
-  await db.exec(readFileSync(new URL('../db/001_groups.sql', import.meta.url), 'utf8'));
+  for (const f of ['001_groups', '002_final', '002_final']) await db.exec(readFileSync(new URL(`../db/${f}.sql`, import.meta.url), 'utf8')); // 002는 두 번 넣어도 되는지 함께 본다
   const rpc = (fn, args, { user = '', headers = {} } = {}) => db.transaction(async tx => {
     if (user) await tx.query('insert into auth.users values ($1) on conflict do nothing', [user]);
     await tx.query("select set_config('request.uid', $1, true), set_config('request.headers', $2, true)", [user, JSON.stringify(headers)]);

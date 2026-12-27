@@ -11,7 +11,9 @@ import { dayKey, dayLabel, DAYS, dow } from '@/lib/day';
 import { jo } from '@/lib/ko';
 import { WORDS } from '@/lib/kinds';
 import { BASK, SCENE } from '@/lib/pics';
+import { Inbox, Sent } from '@/components/Asks';
 import InviteDialog from '@/components/InviteDialog';
+import { NotifyAsk } from '@/components/Notify';
 import { left, toggleItem } from '@/lib/shopping';
 import { act, useGroup, useHome, useReady, useToday } from '@/lib/store';
 
@@ -48,8 +50,10 @@ export default function HomePage() {
         </div></div>
       </section>
       {ready && g.members.length <= 1 && <div className="panel p ask"><div className="grow"><b>함께 쓸 사람을 초대해 보세요</b><p className="sub">초대 코드를 카카오톡이나 문자로 보내요</p></div><button type="button" className="btn m" onClick={() => setInv(true)}><Icon n="plus" />초대</button></div>}
+      {on && <Inbox />}<NotifyAsk />
       <div className="g2">
         <div>
+          {on && <Sent />}
           {late.length > 0 && <><div className="hd"><h2>지난 일 {late.length}개</h2><span className="tag c">이번 주</span></div>
             <div className="memo late">{(more ? late : late.slice(0, 3)).map(t => <div className="li" key={t.key}><Pic k={picOf(t.name)} /><div className="grow"><b>{t.name}</b><span className="sub">{DAYS[dow(t.date)]}요일{t.who ? '' : ', 담당 없음'}</span></div>
               <button type="button" className="btn m" aria-label={`${DAYS[dow(t.date)]}요일 ${t.name} 끝냄`} onClick={() => act(h => mark(h, t, 'done'), `${t.name} 끝냈어요`)}>끝냄</button><button type="button" className="btn o m" aria-label={`${DAYS[dow(t.date)]}요일 ${t.name} 건너뛰기`} onClick={() => act(h => mark(h, t, 'skip'), `${t.name}, 이번엔 건너뛰어요`)}>건너뛰기</button></div>)}

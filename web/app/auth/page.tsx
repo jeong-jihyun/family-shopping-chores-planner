@@ -7,6 +7,7 @@ import { finishSignIn, signedIn } from '@/lib/api';
 import { addMember, checkMember, MEMBER_NAME_MAX } from '@/lib/chores';
 import { jo } from '@/lib/ko';
 import { WORDS } from '@/lib/kinds';
+import { refresh } from '@/lib/phone';
 import { act, createGroup, newId, openGroup, say, shareLocal, sync, takeNext, unsaved, useHome } from '@/lib/store';
 
 /** 로그인하고 돌아오는 곳. 하던 일(초대, 새 그룹)을 이어서 하고, 이 폰에만 있던 기록을 서버에 저장한다. ?save=1이면 저장만 한다 */
@@ -20,7 +21,7 @@ export default function Auth() {
     if (ran.current) return; ran.current = true;
     (async () => {
       const only = new URLSearchParams(location.search).has('save');
-      if (only ? !signedIn() : !await finishSignIn().catch(() => false)) return setErr('로그인을 마치지 못했어요. 다시 해 주세요');
+      if (only ? !signedIn() : !await finishSignIn().then(ok => { if (ok) refresh(); return ok; }, () => false)) return setErr('로그인을 마치지 못했어요. 다시 해 주세요');
       const n = only ? { do: 'none' as const } : takeNext(); await sync();
       if (n.do === 'new') { const e = await createGroup(n.group); if (e) return setErr(e); say(`${jo(n.group.name, '을', '를')} 만들었어요`); return router.replace('/'); }
       if (n.do === 'invite') { const e = await shareLocal(); if (e) return setErr(e); return router.replace(`/people?invite=${n.who ?? ''}`); }

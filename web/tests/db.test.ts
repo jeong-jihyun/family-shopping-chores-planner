@@ -26,7 +26,8 @@ test('그룹, 초대, 들어오기, 저장, 내보내기', async () => {
   const inv = await rpc('salim_invite', { p_key: B, g: G, p_id: 'm3', p_name: '할머니' }); assert.ok(inv.code); assert.equal((await rpc('salim_invite', { p_key: B, g: G, p_id: 'm4', p_name: '할머니' })).err, 'name');
   assert.ok((await rpc('salim_remove', { p_key: B, g: G, p_id: 'm3' })).ok); assert.equal((await rpc('salim_peek', { p_key: C, p_code: inv.code })).err, 'code', '지운 초대는 못 씀');
   // 폰을 바꾼 사람: 만든 사람이 새 코드를 주면 옛 폰은 끊긴다
-  assert.equal((await rpc('salim_code', { p_key: B, g: G, p_id: 'm2' })).err, 'owner'); const again = await rpc('salim_code', { ...k, g: G, p_id: 'm2' }, o); assert.ok((await rpc('salim_join', { p_key: C, p_code: again.code, p_name: '막내' })).ok);
+  const third = await rpc('salim_invite', { ...k, g: G, p_id: 'm5', p_name: '이웃' }, o); const E = 'e'.repeat(64); assert.ok((await rpc('salim_join', { p_key: E, p_code: third.code, p_name: '이웃' })).ok); assert.equal((await rpc('salim_code', { p_key: E, g: G, p_id: 'm2' })).err, 'owner', '남의 코드는 만든 사람만'); assert.ok((await rpc('salim_code', { p_key: E, g: G, p_id: 'm5' })).ok, '내 폰 옮기기는 스스로'); assert.ok((await rpc('salim_remove', { ...k, g: G, p_id: 'm5' }, o)).ok);
+  const again = await rpc('salim_code', { ...k, g: G, p_id: 'm2' }, o); assert.ok((await rpc('salim_join', { p_key: C, p_code: again.code, p_name: '막내' })).ok);
   assert.equal((await rpc('salim_pull', { p_key: B })).groups.length, 0); assert.equal((await rpc('salim_pull', { p_key: C })).groups[0].me, 'm2');
   assert.ok((await rpc('salim_remove', { ...k, g: G, p_id: 'm2' }, o)).ok); assert.equal((await rpc('salim_save', { p_key: C, g: G, p_base: 2, p_doc: {} })).err, 'out', '내보내면 바로 못 씀');
   // 12명까지
