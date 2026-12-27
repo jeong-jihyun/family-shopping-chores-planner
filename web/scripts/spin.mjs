@@ -1,0 +1,26 @@
+// 룰렛 흐름 점검. 여러 번 돌려 바늘이 가리킨 이름과 뽑혔다고 알린 이름이 같은지 본다
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+const base = process.argv[2] ?? 'http://localhost:3000', out = 'layout-check'; mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined }), bad = [];
+const open = async (w, h, o = {}) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1.5, timezoneId: 'Asia/Seoul', ...o }), p = await ctx.newPage(); p.on('pageerror', e => bad.push(e.message)); p.on('console', m => m.type() === 'error' && bad.push(m.text())); return p; };
+const seed = (p, names, chores = []) => p.addInitScript(([names, chores]) => { if (!localStorage['salim.home.v1']) localStorage['salim.home.v1'] = JSON.stringify({ v: 1, house: '우리집', items: [], favs: [], bought: [], members: names.map((n, i) => ({ id: `m${i}`, name: n, color: i % 6 })), me: 'm0', chores, marks: {}, moves: {}, weekStart: 0 }); }, [names, chores]);
+const top = p => p.evaluate(() => { const s = document.querySelector('.wheel svg').getBoundingClientRect(), k = s.width / 340, x = s.x + 170 * k, y = s.y + 186 * k; return [...document.querySelectorAll('.wheel .nm1')].map(g => { const r = g.getBoundingClientRect(), a = Math.atan2(r.x + r.width / 2 - x, y - r.y - r.height / 2); return [Math.abs(a), g.querySelectorAll('text')[1].textContent]; }).sort((a, b) => a[0] - b[0])[0][1]; });
+const over = async (p, n) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `가로 넘침 ${n}`);
+const every = [0, 1, 2, 3, 4, 5, 6].map(d => ({ d, who: 'm0', since: '2026-01-01' })), chores = [{ id: 'dish', name: '저녁 설거지', time: '19:30', min: 20, slots: every }];
+// 처음부터: 일 없이 돌리면 묻고, 새로 적고, 뽑고, 다시 돌리고, 넣는다
+const p = await open(390, 844), B = n => p.getByRole('button', { name: n, exact: true }); await seed(p, ['아빠', '엄마', '첫째', '둘째'], chores);
+const shot = async (q, n) => { await q.waitForTimeout(350); await q.screenshot({ path: `${out}/r-${n}.png` }); await over(q, n); };
+await p.goto(base + '/chores'); await shot(p, 'board'); await p.getByRole('link', { name: '룰렛' }).click(); await shot(p, 'empty'); await B('돌리기').click(); await B('정하기').click(); await p.getByText('뽑을 일을 적어 주세요').waitFor(); await shot(p, 'ask');
+await p.locator('#r-job').fill('베란다 청소'); await p.locator('#r-job').press('Enter'); await p.getByRole('button', { name: /뽑을 일\s*베란다 청소/ }).waitFor(); await shot(p, 'ready');
+await B('엄마').click(); await B('첫째').click(); await B('둘째').click(); assert.ok(await B('두 명 이상 골라 주세요').isDisabled()); await shot(p, 'one'); await B('둘째').click(); await B('첫째').click(); await B('엄마').click();
+await B('돌리기').click(); await p.waitForTimeout(700); await shot(p, 'spin'); assert.ok(await B('돌아가는 중').isDisabled()); await B('다시 돌리기').waitFor(); await shot(p, 'win');
+for (let i = 0; i < 4; i++) { const w = (await p.locator('.win b').innerText()).replace(/[이가] 뽑혔어요$/, ''); assert.equal(await top(p), w); if (i < 3) { await B('다시 돌리기').click(); await B('돌아가는 중').waitFor(); await B('다시 돌리기').waitFor(); } }
+const w = (await p.locator('.win b').innerText()).replace(/[이가] 뽑혔어요$/, ''); await B(`${w}의 오늘 할 일로 넣기`).click(); await p.waitForURL(w === '아빠' ? base + '/' : '**/chores'); await p.getByText(`${w}의 오늘 할 일에 넣었어요`).waitFor(); await shot(p, 'put');
+await p.goto(base + '/chores'); await p.getByRole('button', { name: `베란다 청소, ${w}, 자세히` }).click(); await shot(p, 'task'); await p.locator('dialog').getByRole('button', { name: '이 일 지우기' }).click(); await p.getByText('베란다 청소를 지웠어요').waitFor(); await B('되돌리기').click(); await p.getByRole('checkbox', { name: '베란다 청소 끝냄' }).click(); await p.goto(base + '/chores/log'); await p.getByText('베란다 청소').waitFor();
+// 목록에 있는 일은 새로 생기지 않고 담당만 바뀐다. 움직임 줄이기에서는 바로 정해진다
+const q = await open(320, 700, { reducedMotion: 'reduce' }); await seed(q, ['아빠', '김수한무거북이'], chores); await q.goto(base + '/chores/spin'); await q.locator('.job').click(); await shot(q, '320ask'); await q.getByRole('button', { name: '저녁 설거지', exact: true }).click(); await shot(q, '320'); await q.getByRole('button', { name: '돌리기', exact: true }).click(); await q.getByRole('button', { name: '다시 돌리기' }).click(); await shot(q, '320win'); await q.getByRole('button', { name: /오늘 할 일로 넣기/ }).click(); await q.goto(base + '/chores'); await q.getByText('저녁 설거지', { exact: true }).last().waitFor(); assert.equal(await q.getByRole('checkbox', { name: '저녁 설거지 끝냄' }).count(), 1); await shot(q, '320board');
+// 12명, 혼자, 넓은 화면
+for (const [n, wd, h] of [[12, 390, 844], [7, 390, 844], [1, 390, 844], [4, 884, 1104], [12, 1440, 900]]) { const x = await open(wd, h, { reducedMotion: 'reduce' }); await seed(x, ['아빠', '엄마', '첫째', '둘째', '할머니', '할아버지', '외할머니', '이모', '삼촌', '고모부', '막내', '사촌형님'].slice(0, n), chores); await x.goto(base + '/chores/spin'); await x.waitForTimeout(200); if (n > 1) { await x.locator('.job').click(); await x.locator('#r-job').fill('베란다 청소'); await x.locator('#r-job').press('Enter'); } await shot(x, `${wd}-${n}`); if (n > 1) { await x.getByRole('button', { name: '돌리기', exact: true }).click(); await x.locator('.win').waitFor(); await shot(x, `${wd}-${n}w`); } }
+await b.close(); assert.deepEqual(bad, []); console.log('룰렛 점검 문제 없음');

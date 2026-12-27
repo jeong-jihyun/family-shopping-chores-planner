@@ -6,6 +6,7 @@
   "/shopping/mart",
   "/chores",
   "/chores/start",
+  "/chores/spin",
   "/chores/list",
   "/chores/log",
   "/people",

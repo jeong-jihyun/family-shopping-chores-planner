@@ -41,7 +41,7 @@ const setDisk = (p: Partial<Disk>) => { disk = { ...getDisk(), ...p }; return pu
 const setGroup = (id: string, f: (g: Shared) => Shared) => setDisk({ groups: getDisk().groups.map(g => (g.id === id ? f(g) : g)) });
 
 /** 아직 아무것도 적지 않은 이 기기 그룹은 다른 그룹이 있으면 목록에 보이지 않는다 */
-const blank = (h: Home) => !h.items.length && !h.chores.length && !h.members.length && !h.bought.length && !Object.keys(h.marks).length;
+const blank = (h: Home) => !h.items.length && !h.chores.length && !h.once.length && !h.members.length && !h.bought.length && !Object.keys(h.marks).length;
 const homeOf = (g: Shared): Home => tidy(restore({ ...g.doc, house: g.name, members: g.members, me: g.me }), dayKey());
 function localMeta(h: Home): Meta {
   const d = getDisk(); return { id: 'local', kind: 'fam', name: h.house, shop: d.shop, task: d.task, mine: true, me: h.me ?? '', local: true, members: h.members.map(m => ({ ...m, on: m.id === h.me, owner: m.id === h.me, code: null })) };

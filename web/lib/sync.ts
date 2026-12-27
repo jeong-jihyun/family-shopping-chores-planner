@@ -2,8 +2,8 @@
    '내가 바꾸기 전(from) → 바꾼 뒤(to)'의 차이만 지금 것(cur)에 얹는다. 그래서 다른 사람이 그사이 바꾼 것이 지워지지 않는다.
    되돌리기도 같은 방법으로 from과 to를 바꿔 넣는다. */
 import type { Home } from './shopping.ts';
-export type Doc = Pick<Home, 'items' | 'favs' | 'bought' | 'chores' | 'marks' | 'moves' | 'weekStart'>;
-export const docOf = ({ items, favs, bought, chores, marks, moves, weekStart }: Doc): Doc => ({ items, favs, bought, chores, marks, moves, weekStart });
+export type Doc = Pick<Home, 'items' | 'favs' | 'bought' | 'chores' | 'once' | 'marks' | 'moves' | 'weekStart'>;
+export const docOf = ({ items, favs, bought, chores, once, marks, moves, weekStart }: Doc): Doc => ({ items, favs, bought, chores, once: once ?? [], marks, moves, weekStart });
 export const same = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
@@ -35,6 +35,8 @@ export function patch(cur: Doc, from: Doc, to: Doc): Doc {
   const favs = same(cur.favs, from.favs) ? to.favs : [...cur.favs.filter(f => to.favs.includes(f) || !from.favs.includes(f)), ...to.favs.filter(f => !from.favs.includes(f) && !cur.favs.includes(f))];
   return {
     items: rows(cur.items, from.items, to.items, x => x.id, true), chores: rows(cur.chores, from.chores, to.chores, x => x.id, false), favs,
+    // 예전에 저장한 값에는 한 번짜리 일이 없다
+    once: rows(cur.once ?? [], from.once ?? [], to.once ?? [], x => x.id, false),
     // 산 횟수는 덮어쓰지 않고 늘고 준 만큼만 더한다
     bought: rows(cur.bought, from.bought, to.bought, x => x.name, true, (c, f, t) => ({ ...c, corner: f.corner === t.corner ? c.corner : t.corner, n: Math.max(1, c.n + t.n - f.n) })).sort((a, b) => b.n - a.n).slice(0, 200),
     marks: keys(cur.marks, from.marks, to.marks), moves: keys(cur.moves, from.moves, to.moves), weekStart: from.weekStart === to.weekStart ? cur.weekStart : to.weekStart,
