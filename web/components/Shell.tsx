@@ -13,7 +13,7 @@ export function Tools() {
   const { signed, group: g } = useView(), ready = useReady(), list = usePathname() === '/groups', [open, setOpen] = useState(false);
   return <div className="tools">{ready && !signed && (list || g.mine) && <button type="button" className="btn s m" onClick={() => setOpen(true)}>로그인</button>}<Link className="ib" href="/settings" aria-label="설정"><Art svg={GEAR} /></Link>{open && <LoginDialog next={{ do: 'none' }} onClose={() => setOpen(false)} />}</div>;
 }
-const FULL = ['/shopping/mart', '/chores/start', '/chores/spin', '/groups', '/settings', '/join', '/auth'];
+const FULL = ['/shopping/mart', '/chores/start', '/chores/spin', '/chores/split', '/groups', '/settings', '/join', '/auth'];
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname(), router = useRouter(), toast = useToast(), ready = useReady(), { group: g, pick, off } = useView(), k = WORDS[g.kind], full = FULL.includes(path);
   // 들어온 그룹이 여럿이고 내가 만든 방이 없으면 고르게 한다. 꺼 둔 기능의 주소로 오면 홈으로 보낸다

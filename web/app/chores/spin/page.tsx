@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, Icon, Mag, Pic } from '@/components/ui';
 import Wheel from '@/components/Wheel';
-import { CHORE_NAME_MAX, picOf, tasksOn } from '@/lib/chores';
+import { CHORE_NAME_MAX, GUEST, picOf, tasksOn } from '@/lib/chores';
 import { WORDS, type Kind } from '@/lib/kinds';
 import { jo } from '@/lib/ko';
 import { checkJob, landing, pickOne, putJob } from '@/lib/roulette';
@@ -13,13 +13,13 @@ import { act, newId, useGroup, useHome, useReady, useToday } from '@/lib/store';
 const EX: Record<Kind, string> = { fam: '베란다 청소', work: '간식 사 오기', friend: '운전하기', meet: '짐 들기' };
 export default function Spin() {
   const home = useHome(), ready = useReady(), today = useToday(), kind = useGroup().kind, k = WORDS[kind], router = useRouter(), timer = useRef<ReturnType<typeof setTimeout>>(undefined), res = useRef<HTMLDivElement>(null);
-  const [job, setJob] = useState(''), [out, setOut] = useState<string[]>([]), [ask, setAsk] = useState(false), [err, setErr] = useState('');
+  const [job, setJob] = useState(''), [pick, setPick] = useState<Record<string, boolean>>({}), [ask, setAsk] = useState(false), [err, setErr] = useState('');
   // 도는 동안 다른 폰에서 이름표가 바뀌어도 원판이 흔들리지 않게, 돌릴 때의 사람을 붙잡아 둔다
   const [spin, setSpin] = useState<{ on: typeof home.members; win: number; done: boolean } | null>(null), [rot, setRot] = useState(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => { if (spin?.done) res.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }, [spin?.done]);
   if (!ready || !today) return null;
-  const on = spin?.on ?? home.members.filter(m => !out.includes(m.id)), busy = !!spin && !spin.done, winner = spin?.done ? spin.on[spin.win] : null, gone = winner && !home.members.some(m => m.id === winner.id);
+  const on = spin?.on ?? home.members.filter(m => pick[m.id] ?? !GUEST.test(m.name)), busy = !!spin && !spin.done, winner = spin?.done ? spin.on[spin.win] : null, gone = winner && !home.members.some(m => m.id === winner.id);
   const names = [...new Set([...tasksOn(home, today).filter(t => !t.mark).map(t => t.name), ...home.chores.map(c => c.name)])];
   const choose = (v: string) => { const e = checkJob(v); setErr(e ?? ''); if (e) return; setJob(v.trim()); setAsk(false); setSpin(null); };
   const go = () => {
@@ -38,7 +38,7 @@ export default function Spin() {
         <div role="status" aria-live="polite" className="res" ref={res} style={{ display: winner ? undefined : 'none' }}>{winner && <div className={`win m${winner.color}`}><Mag m={winner} size="b" /><div className="grow"><b>{jo(winner.name, '이', '가')} 뽑혔어요</b><p>{gone ? '그사이 그룹에서 나갔어요. 다시 돌려 주세요' : `${jo(job, '을', '를')} 맡아요`}</p></div></div>}</div>
         {!winner && <div className="rc"><h2>함께 뽑을 사람</h2>
           {home.members.length < 2 ? <div style={{ padding: '0 8px 4px' }}><p style={{ marginBottom: 12 }}>두 명부터 뽑을 수 있어요. 사람을 먼저 더해 주세요.</p><Link className="btn s w" href="/people">사람 더하기</Link></div>
-          : <div className="pp">{home.members.map(m => { const yes = on.some(x => x.id === m.id); return <button type="button" key={m.id} aria-pressed={yes} disabled={busy} onClick={() => setOut(o => (yes ? [...o, m.id] : o.filter(x => x !== m.id)))}><span className="pk"><Mag m={m} />{yes && <i><Icon n="ok" /></i>}</span>{m.name}</button>; })}</div>}</div>}
+          : <div className="pp">{home.members.map(m => { const yes = on.some(x => x.id === m.id); return <button type="button" key={m.id} aria-pressed={yes} disabled={busy} onClick={() => setPick(o => ({ ...o, [m.id]: !yes }))}><span className="pk"><Mag m={m} />{yes && <i><Icon n="ok" /></i>}</span>{m.name}</button>; })}</div>}</div>}
         {home.members.length > 1 && <div className="gos">{winner ? <>{!gone && <button type="button" className="btn go w" onClick={put}>{winner.name}의 오늘 할 일로 넣기</button>}<button type="button" className="btn o w" onClick={go}>다시 돌리기</button></>
           : <button type="button" className="btn go w" disabled={busy || on.length < 2} onClick={go}>{busy ? '돌아가는 중' : on.length < 2 ? '두 명 이상 골라 주세요' : '돌리기'}</button>}</div>}
       </div>

@@ -35,6 +35,8 @@ await A.L('집안일').click(); await A.L('집안일 시작하기').click(); awa
 await Bb.L('홈').click(); await Bb.p.getByRole('checkbox', { name: '저녁 설거지 끝냄' }).click(); await A.p.getByRole('checkbox', { name: '저녁 설거지 되돌리기' }).waitFor(); await A.shot('board');
 // 룰렛: B가 뽑아 넣으면 A의 오늘 할 일에도 보인다
 await Bb.L('집안일').click(); await Bb.L('룰렛').click(); await Bb.p.locator('.job').click(); await Bb.p.locator('#r-job').fill('베란다 청소'); await Bb.B('정하기').click(); await Bb.B('돌리기').click(); await Bb.p.getByRole('button', { name: /오늘 할 일로 넣기/ }).click(); await A.p.getByRole('checkbox', { name: '베란다 청소 끝냄' }).waitFor();
+// 나누기: B가 정하면 A에게도 보인다
+await Bb.p.goto(base + '/chores/split'); await Bb.p.getByRole('button', { name: /^둘째, .*몫 고치기/ }).click(); await Bb.B('조금 적게').click(); await Bb.B('확인').click(); await Bb.B('이대로 정하기').click(); await Bb.p.locator('dialog').getByRole('button', { name: /^다음 주만/ }).click(); await A.B('다음 주').click(); await A.T('담당을 정했어요').waitFor(); await A.B('이번 주').click(); await Bb.L('홈').click();
 // 기능 끄기: 만든 사람만, B의 메뉴에서도 사라진다
 await Bb.L('사람').click(); assert.ok(await Bb.p.getByRole('switch').first().isDisabled()); await A.L('사람').click(); await A.p.getByRole('switch', { name: /집안일/ }).click(); await A.T('집안일을 껐어요').waitFor(); await Bb.L('집안일').waitFor({ state: 'detached' }); await A.p.getByRole('switch', { name: /장보기/ }).click(); await A.T('기능은 하나 이상 켜 두어야 해요').waitFor(); await A.p.getByRole('switch', { name: /집안일/ }).click(); await Bb.L('집안일').waitFor();
 // 새 그룹(직장), 그룹 바꾸기, 앱을 새로 열면 처음 만든 방

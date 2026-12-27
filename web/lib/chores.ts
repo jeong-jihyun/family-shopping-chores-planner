@@ -9,11 +9,15 @@ export type Chore = { id: string; name: string; time: string; min: number; slots
 export type Mark = { st: 'done' | 'skip'; by: string | null; who: string; name: string; min: number };
 /** 그날 한 번만 하는 일. 룰렛으로 뽑은 일이 들어온다 */
 export type Once = { id: string; date: string; name: string; who: string | null };
-export type ChoreState = { members: Member[]; me: string | null; chores: Chore[]; once: Once[]; marks: Record<string, Mark>; moves: Record<string, string | null>; weekStart: 0 | 6 };
+/** 나눌 때 쓰는 한 사람의 몫, 어려운 요일, 맡지 않을 일 */
+export type Share = { w: number; off: number[]; no: string[] };
+/** 마지막으로 나누기를 정한 주(첫날). every면 매주 이대로 */
+export type Plan = { week: string; every: boolean };
+export type ChoreState = { members: Member[]; me: string | null; chores: Chore[]; once: Once[]; marks: Record<string, Mark>; moves: Record<string, string | null>; shares: Record<string, Share>; plan: Plan | null; weekStart: 0 | 6 };
 export type Task = { key: string; date: string; chore: string; name: string; time: string; min: number; who: string | null; mark: Mark | null; once?: boolean };
 
 export const MEMBER_MAX = 12, MEMBER_NAME_MAX = 10, CHORE_NAME_MAX = 20, CHORE_MAX = 40, KEEP_DAYS = 84;
-export const emptyChores = (): ChoreState => ({ members: [], me: null, chores: [], once: [], marks: {}, moves: {}, weekStart: 0 });
+export const emptyChores = (): ChoreState => ({ members: [], me: null, chores: [], once: [], marks: {}, moves: {}, shares: {}, plan: null, weekStart: 0 });
 
 export const PACK: { id: string; name: string; days: number[]; time: string; min: number }[] = [
   { id: 'cook', name: '저녁 준비', days: [0, 1, 2, 3, 4, 5, 6], time: '18:30', min: 40 },
@@ -82,7 +86,9 @@ export function saveChore<H extends ChoreState>(h: H, d: Draft, id: string, toda
   const old = h.chores.find(c => c.id === id);
   const slots = Object.entries(d.days).map(([k, who]): Slot => ({ d: Number(k), who, since: old?.slots.find(s => s.d === Number(k))?.since ?? today })).sort((a, b) => a.d - b.d);
   const c: Chore = { id, name: d.name.trim(), time: d.time, min: d.min, slots };
-  return { ...h, chores: old ? h.chores.map(x => (x === old ? c : x)) : [...h.chores, c] };
+  // 담당을 고친 요일은 앞으로 남은 '이번만 바꾸기'보다 새 담당을 따른다
+  const now = new Set(slots.filter(s => old?.slots.some(o => o.d === s.d && o.who !== s.who)).map(s => s.d)), stale = (k: string) => k.slice(11) === id && k.slice(0, 10) > today && now.has(dow(k.slice(0, 10)));
+  return { ...h, chores: old ? h.chores.map(x => (x === old ? c : x)) : [...h.chores, c], moves: now.size ? Object.fromEntries(Object.entries(h.moves).filter(([k]) => !stale(k))) : h.moves };
 }
 export const removeChore = <H extends ChoreState>(h: H, id: string): H =>
   ({ ...h, chores: h.chores.filter(c => c.id !== id), moves: Object.fromEntries(Object.entries(h.moves).filter(([k]) => k.slice(11) !== id)) });
@@ -111,7 +117,7 @@ export function addMember<H extends ChoreState>(h: H, name: string, id: string):
 }
 export const renameMember = <H extends ChoreState>(h: H, id: string, name: string): H => ({ ...h, members: h.members.map(m => (m.id === id ? { ...m, name: freeName(h.members, name, id) } : m)) });
 /** 이름표를 떼면 맡던 일은 '담당 없음'이 되고, 끝낸 기록은 이름과 함께 남는다 */
-export const removeMember = <H extends ChoreState>(h: H, id: string): H => id === h.me ? h : ({ ...h, members: h.members.filter(m => m.id !== id),
+export const removeMember = <H extends ChoreState>(h: H, id: string): H => id === h.me ? h : ({ ...h, members: h.members.filter(m => m.id !== id), shares: without(h.shares, id),
   chores: h.chores.map(c => ({ ...c, slots: c.slots.map(s => (s.who === id ? { ...s, who: null } : s)) })), once: h.once.map(c => (c.who === id ? { ...c, who: null } : c)), moves: Object.fromEntries(Object.entries(h.moves).map(([k, w]) => [k, w === id ? null : w])) });
 
 /** 12주가 지난 기록은 정리한다 */
@@ -137,5 +143,8 @@ export function restoreChores(r: Record<string, unknown>): ChoreState {
   const marks: ChoreState['marks'] = {}, moves: ChoreState['moves'] = {};
   if (obj(r.marks)) for (const [k, m] of Object.entries(r.marks)) if (KEY.test(k) && obj(m) && (m.st === 'done' || m.st === 'skip') && str(m.name)) marks[k] = { st: m.st, by: who(m.by), who: typeof m.who === 'string' ? m.who : '', name: m.name, min: Number(m.min) || 0 };
   if (obj(r.moves)) for (const [k, m] of Object.entries(r.moves)) if (KEY.test(k)) moves[k] = who(m);
-  return { ...e, members, me: who(r.me) ?? members[0]?.id ?? null, chores, once, marks, moves, weekStart: r.weekStart === 6 ? 6 : 0 };
+  const shares: ChoreState['shares'] = {}, p = r.plan;
+  if (obj(r.shares)) for (const [k, s] of Object.entries(r.shares)) if (who(k) && obj(s) && typeof s.w === 'number' && s.w >= 0 && s.w <= 1) shares[k] = { w: s.w, off: Array.isArray(s.off) ? s.off.filter((d): d is number => Number.isInteger(d) && d >= 0 && d < 7) : [], no: Array.isArray(s.no) ? s.no.filter(str) : [] };
+  const plan = obj(p) && typeof p.week === 'string' && DATE.test(p.week) ? { week: p.week, every: p.every === true } : null;
+  return { ...e, members, me: who(r.me) ?? members[0]?.id ?? null, chores, once, marks, moves, shares, plan, weekStart: r.weekStart === 6 ? 6 : 0 };
 }
