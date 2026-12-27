@@ -6,18 +6,19 @@ import ItemDialog from '@/components/ItemDialog';
 import NameInput from '@/components/NameInput';
 import { Art, Check, Icon } from '@/components/ui';
 import { dayKey } from '@/lib/day';
+import { WORDS } from '@/lib/kinds';
 import { BAG } from '@/lib/pics';
 import { addItem, clearDone, left, NAME_MAX, parseLine, removeItem, toggleItem, type Item } from '@/lib/shopping';
-import { act, newId, say, useHome, useReady } from '@/lib/store';
+import { act, newId, say, useGroup, useHome, useReady } from '@/lib/store';
 
 type Filter = 'all' | 'todo' | 'done';
-const FILTERS: [Filter, string][] = [['all', '전체'], ['todo', '살 것'], ['done', '담음']];
 const EMPTY: Record<Filter, [string, string]> = {
-  all: ['장보기 목록이 비어 있어요', '위 칸에 필요한 물건을 적어 보세요'],
-  todo: ['살 것이 없어요', '필요한 물건이 생기면 위 칸에 적어 주세요'],
+  all: ['목록이 비어 있어요', '위 칸에 필요한 물건을 적어 보세요'],
+  todo: ['남은 것이 없어요', '필요한 물건이 생기면 위 칸에 적어 주세요'],
   done: ['아직 담은 물건이 없어요', '물건 앞의 칸을 누르면 여기로 모여요'],
 };
 export default function Shopping() {
+  const k = WORDS[useGroup().kind], filters: [Filter, string][] = [['all', '전체'], ['todo', k.todo], ['done', k.got]];
   const home = useHome(), ready = useReady(), input = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<Filter>('all'), [edit, setEdit] = useState<Item | null>(null), [text, setText] = useState(''), [favs, setFavs] = useState(false);
   const n = left(home).length, done = home.items.length - n;
@@ -28,7 +29,7 @@ export default function Shopping() {
   };
   return (
     <>
-      <h1 style={{ marginBottom: 14 }}>장보기</h1>
+      <h1 style={{ marginBottom: 14 }}>{k.shop}</h1>
       <div className="g2">
         <div>
           <form className="row" style={{ gap: 8 }} onSubmit={e => {
@@ -50,7 +51,7 @@ export default function Shopping() {
           </>}
         </div>
         <div>
-          <div className="hd"><div className="chips wrap">{FILTERS.map(([k, v]) => <button type="button" key={k} className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{v}</button>)}</div>{ready && <span className="sub">{n}개 남음</span>}</div>
+          <div className="hd"><div className="chips wrap">{filters.map(([k, v]) => <button type="button" key={k} className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{v}</button>)}</div>{ready && <span className="sub">{n}개 남음</span>}</div>
           <div className="panel">
             {ready && list.map(x => (
               <div key={x.id} className={`li${x.done ? ' d' : ''}`}>
@@ -61,7 +62,7 @@ export default function Shopping() {
             ))}
             {ready && !list.length && <div className="empty"><b>{EMPTY[filter][0]}</b>{EMPTY[filter][1]}</div>}
           </div>
-          {n > 0 && <Link className="btn w" style={{ marginTop: 14 }} href="/shopping/mart"><Icon n="cart" />장보기 시작</Link>}
+          {n > 0 && <Link className="btn w" style={{ marginTop: 14 }} href="/shopping/mart"><Icon n="cart" />{k.go}</Link>}
           {done > 0 && <button type="button" className="btn o w" style={{ marginTop: 10 }} onClick={() => act(clearDone, `담은 물건 ${done}개를 정리했어요`)}>담은 물건 {done}개 정리</button>}
         </div>
       </div>

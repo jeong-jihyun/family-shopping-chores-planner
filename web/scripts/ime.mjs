@@ -16,5 +16,5 @@ await q.fill('ㅇㅇ'); await q.press('Enter'); assert.ok((await names()).includ
 await p.getByRole('button', { name: '편집', exact: true }).click(); await p.getByLabel('등록할 물건 이름').click(); await type('참기름'); await p.keyboard.press('Enter');
 await p.getByRole('button', { name: '참기름 위로' }).waitFor({ timeout: 3000 }); await p.getByRole('button', { name: '다 했어요' }).click();
 await p.goto(base + '/'); await p.getByRole('button', { name: '추가', exact: true }).click(); await p.locator('#i-name').click(); await type('식초'); await p.keyboard.press('Enter'); await p.getByText('식초 1개를 적었어요').waitFor({ timeout: 3000 });
-await p.goto(base + '/settings'); await p.locator('#house').fill(''); await type('정자동'); await p.keyboard.press('Enter'); await p.getByText('집 이름을 바꿨어요').waitFor({ timeout: 3000 });
+await p.goto(base + '/settings'); await p.locator('#house').fill(''); await type('정자동'); await p.keyboard.press('Enter'); await p.getByText('그룹 이름을 바꿨어요').waitFor({ timeout: 3000 });
 await b.close(); console.log('한글 엔터 점검 문제 없음');

@@ -30,7 +30,7 @@ await p.getByRole('button', { name: /^강아지 산책, 아빠/ }).waitFor(); aw
 await p.goto(base + '/chores/list'); await shot('list'); await p.getByRole('button', { name: /^분리수거/ }).click(); await B('집안일 지우기').click(); assert.equal(await p.getByRole('button', { name: /^분리수거/ }).count(), 0);
 await p.goto(base + '/chores/log'); await T('함께 4개를 끝냈어요').waitFor(); await T('분리수거').waitFor(); await shot('log'); await B('지난주').click(); await T('이 주에는 끝낸 일이 없어요').waitFor();
 // 이름표 떼기 → 담당 없음, 기록은 유지
-await p.goto(base + '/family'); await shot('family'); await p.getByRole('button', { name: /엄마/ }).click(); await B('이름표 떼기').click(); await p.goto(base + '/chores'); await p.getByRole('button', { name: /^빨래 돌리기, 담당 없음/ }).waitFor(); await shot('loose');
+await p.goto(base + '/people'); await shot('family'); await B('엄마 삭제').click(); await B('떼기').click(); await T('엄마 이름표를 뗐어요').waitFor(); await p.goto(base + '/chores'); await p.getByRole('button', { name: /^빨래 돌리기, 담당 없음/ }).waitFor(); await shot('loose');
 // 켜 둔 채 자정이 지나면 날짜가 바뀌고, 다음 주에는 지난주 일을 묻지 않는다
 await p.goto(base + '/'); await day('2026-12-28T00:01:00'); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.getByText('12월 28일 월요일').waitFor(); assert.equal(await p.getByText(/^지난 일/).count(), 0);
 await p.goto(base + '/settings'); await p.locator('#ws').selectOption('6'); await p.goto(base + '/chores'); await T('12월 27일부터 1월 2일').waitFor();

@@ -49,7 +49,7 @@ test('입력 규칙', () => {
   assert.match(checkChore(h, { ...ok, name: ' ' })!, /이름/); assert.match(checkChore(h, { ...ok, name: '분리수거' })!, /같은 이름/); assert.equal(checkChore(h, { ...ok, name: '분리수거' }, 'trash'), null);
   assert.match(checkChore(h, { ...ok, days: {} })!, /요일/); assert.match(checkChore(h, { ...ok, time: '' })!, /시각/); for (const min of [4, 301, 1.5, NaN]) assert.match(checkChore(h, { ...ok, min })!, /시간/);
   assert.match(checkMember(h, '아빠')!, /같은 이름/); assert.equal(checkMember(h, '아빠', 'a'), null); assert.match(checkMember(h, '가'.repeat(11))!, /10자/);
-  let f = h; for (let i = 0; i < 4; i++) f = addMember(f, `가족${i}`, `x${i}`); assert.match(checkMember(f, '새사람')!, /6개/); assert.equal(new Set(f.members.map(m => m.color)).size, 6);
+  let f = h; for (let i = 0; i < 10; i++) f = addMember(f, `가족${i}`, `x${i}`); assert.match(checkMember(f, '새사람')!, /12개/); assert.equal(new Set(f.members.map(m => m.color)).size, 6);
 });
 test('12주 지난 기록만 정리', () => {
   let h = base('2026-01-01'); h = mark(h, tasksOn(h, '2026-09-02')[0], 'done'); h = mark(h, tasksOn(h, SAT)[0], 'done'); assert.equal(Object.keys(tidyChores(h, SAT).marks).length, 1); const c = tidyChores(h, SAT); assert.equal(tidyChores(c, SAT), c);

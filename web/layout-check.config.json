@@ -8,7 +8,9 @@
   "/chores/start",
   "/chores/list",
   "/chores/log",
-  "/family",
+  "/people",
+  "/groups",
+  "/join",
   "/settings"
  ],
  "sizes": [

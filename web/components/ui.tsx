@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Member } from '@/lib/chores';
-import { ICON, picSvg } from '@/lib/pics';
+import { ICON, kindSvg, picSvg } from '@/lib/pics';
 
 export const Icon = ({ n }: { n: string }) => <svg className="i" viewBox="0 0 24 24" aria-hidden dangerouslySetInnerHTML={{ __html: ICON[n] }} />;
 export const Art = ({ svg }: { svg: string }) => <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: svg }} />;
 export const Pic = ({ k }: { k: string }) => <Art svg={picSvg(k)} />;
+export const KindPic = ({ k }: { k: string }) => <Art svg={kindSvg(k)} />;
 export const Check = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => (
   <button type="button" className={`ck${on ? ' on' : ''}`} role="checkbox" aria-checked={on} aria-label={label} onClick={onClick}><i>{on && <Icon n="ok" />}</i></button>
 );

@@ -25,3 +25,23 @@ c5:'<path d="M10 18h28v20q0 3-3 3H13q-3 0-3-3z" fill="#FFD9AE"/><path d="M10 18h
 
 export { BAG, BASK, PLANT, SMILE, PIN };
 export const picSvg=(k:string)=>G(T+(PIC[k]||PIC.etc));
+
+/* 그룹 종류별 그림과 홈 장식 (2026-12-27 확정 시안) */
+const KP: Record<string, string> = {
+  fam: '<path d="M9 23h30v17q0 2-2 2H11q-2 0-2-2z" fill="#fff" stroke="#7F9FFB" stroke-width="2.5"/><path d="M5 25 24 8l19 17z" fill="#5B7CFF"/><path d="M19 29h10v13H19z" fill="#FF8A7A"/>',
+  work: '<path d="M18 16v-4q0-2 2-2h8q2 0 2 2v4" fill="none" stroke="#7F9FFB" stroke-width="3"/><rect x="7" y="16" width="34" height="24" rx="5" fill="#A78BFA"/><path d="M7 25h34v4H7z" fill="#8257CC"/><rect x="20" y="23" width="8" height="8" rx="2" fill="#F6C445"/>',
+  friend: '<circle cx="18" cy="21" r="12" fill="#F6C445"/><circle cx="31" cy="30" r="12" fill="#FF8A7A"/><g stroke="#1F2746" stroke-width="2" stroke-linecap="round" fill="none"><path d="M14 19v1m7-1v1m-7 4q3 3 7 0M27 28v1m8-1v1m-8 4q4 3 8 0"/></g>',
+  meet: '<path d="M13 8v33" stroke="#7F9FFB" stroke-width="3.5" stroke-linecap="round"/><path d="M14 10h24l-6 8 6 8H14z" fill="#7FB98A"/><path d="M14 10h10v16H14z" fill="#9CCFA0"/><path d="M7 41h14" stroke="#7F9FFB" stroke-width="3.5" stroke-linecap="round"/>' };
+export const kindSvg = (k: string) => G(T + KP[k]);
+const magnet = (c: string, d: string) => `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="16" r="11" fill="${d}"/><circle cx="15" cy="14.5" r="11" fill="${c}"/><path d="M9 11q2-4 6-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".8"/></svg>`;
+const CLIP = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M11 3h8v23q-4 3-8 0z" fill="#E9B77C"/><path d="M15 3h4v24q-2 1-4 1z" fill="#CF9653"/><path d="M10 12h10v3H10z" fill="#8C6A4F"/></svg>';
+const deco = (b: string) => `<svg class="deco" viewBox="0 0 80 90" aria-hidden="true">${b}</svg>`;
+const RED = magnet('#FF8A7A', '#C9574A');
+/** [구석 장식, 왼쪽 자석, 오른쪽 자석] */
+export const SCENE: Record<string, [string, string, string]> = {
+  fam: [PLANT, SMILE, PIN],
+  work: [deco('<path d="M30 34q-6-8 0-15t0-15m16 30q-6-8 0-15t0-15" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".6"/><path d="M58 50h6q12 0 12 12T62 74h-6" stroke="#FFD45E" stroke-width="7" fill="none"/><path d="M14 42h46v36q0 10-10 10H24q-10 0-10-10z" fill="#FFD45E"/><path d="M48 42h12v36q0 10-10 10h-6q4-4 4-10z" fill="#E8B73A"/>'), magnet('#5B7CFF', '#3A56C8'), RED],
+  friend: [deco('<path d="M40 8c4 18 24 24 24 46a24 24 0 0 1-48 0c0-14 8-18 10-28 8 4 8 10 8 14 6-8 8-18 6-32z" fill="#FF9A3D"/><path d="M41 38c2 10 11 13 11 24a12 12 0 0 1-24 0c0-9 10-13 13-24z" fill="#FFE08A"/><path d="m10 72 60 14M70 72 10 86" stroke="#7A3F35" stroke-width="8" stroke-linecap="round"/>'), CLIP, CLIP],
+  meet: [deco('<path d="M36 66h9v24h-9z" fill="#8C6A4F"/><path d="M40 4 62 34H18z" fill="#7CC08E"/><path d="M40 20 68 54H12z" fill="#5FAE77"/><path d="M40 38 74 74H6z" fill="#4A9A66"/>'), magnet('#FFD45E', '#D9A020'), RED],
+};
+export const GEAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.6 1.9 1.1 2.5-.9 1.7 2.9-2 1.7v2.2l2 1.7-1.7 2.9-2.5-.9-1.9 1.1-.5 2.6h-3.4l-.5-2.6-1.9-1.1-2.5.9-1.7-2.9 2-1.7v-2.2l-2-1.7 1.7-2.9 2.5.9 1.9-1.1z"/><circle cx="12" cy="11.7" r="3"/></svg>';

@@ -1,19 +1,20 @@
 'use client';
 import { useState } from 'react';
 import { addItem, checkInput, checkFav, cornerOf, CORNERS, editItem, MEMO_MAX, NAME_MAX, setFav, type Item } from '@/lib/shopping';
-import { act, newId, say, useHome } from '@/lib/store';
+import { WORDS } from '@/lib/kinds';
+import { act, newId, say, useGroup, useHome } from '@/lib/store';
 import NameInput from './NameInput';
 import { Dialog } from './ui';
 
 export default function ItemDialog({ item, onClose }: { item: Item | null; onClose: () => void }) {
-  const home = useHome();
+  const home = useHome(), k = WORDS[useGroup().kind];
   const [err, setErr] = useState('');
   const [name, setName] = useState(item?.name ?? '');
   const [corner, setCorner] = useState<number | null>(item?.corner ?? null);
   const [fav, setF] = useState(item ? home.favs.includes(item.name) : false);
   const auto = cornerOf(home, name.trim());
   return (
-    <Dialog title={item ? '물건 고치기' : '장보기 추가'} onClose={onClose}>
+    <Dialog title={item ? '물건 고치기' : `${k.shop} 추가`} onClose={onClose}>
       <form onSubmit={e => {
         e.preventDefault();
         const f = new FormData(e.currentTarget), qty = Number(f.get('qty')), memo = String(f.get('memo')).trim(), n = name.trim();

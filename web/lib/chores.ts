@@ -10,7 +10,7 @@ export type Mark = { st: 'done' | 'skip'; by: string | null; who: string; name: 
 export type ChoreState = { members: Member[]; me: string | null; chores: Chore[]; marks: Record<string, Mark>; moves: Record<string, string | null>; weekStart: 0 | 6 };
 export type Task = { key: string; date: string; chore: string; name: string; time: string; min: number; who: string | null; mark: Mark | null };
 
-export const MEMBER_MAX = 6, MEMBER_NAME_MAX = 10, CHORE_NAME_MAX = 20, CHORE_MAX = 40, KEEP_DAYS = 84;
+export const MEMBER_MAX = 12, MEMBER_NAME_MAX = 10, CHORE_NAME_MAX = 20, CHORE_MAX = 40, KEEP_DAYS = 84;
 export const emptyChores = (): ChoreState => ({ members: [], me: null, chores: [], marks: {}, moves: {}, weekStart: 0 });
 
 export const PACK: { id: string; name: string; days: number[]; time: string; min: number }[] = [
@@ -30,7 +30,7 @@ export const HOUSES: { name: string; pack: string[] }[] = [
   { name: '아이와 살아요', pack: ['cook', 'dish', 'vac', 'trash', 'wash', 'fold', 'door'] },
   { name: '부모님과 살아요', pack: ['cook', 'dish', 'vac', 'trash', 'bath', 'plant'] },
 ];
-const PIC: [RegExp, string][] = [[/설거지|그릇|식기/, 'dish'], [/분리수거|쓰레기|재활용/, 'trash'], [/개기|다림|옷장|옷 정리/, 'fold'], [/빨래|세탁/, 'wash'], [/화장실|욕실|변기/, 'bath'], [/청소기|바닥|걸레/, 'vac'], [/화분|식물|물 주/, 'plant'], [/현관|신발/, 'door'], [/준비|요리|밥|식사|반찬|도시락|아침|점심|저녁/, 'cook']];
+const PIC: [RegExp, string][] = [[/설거지|그릇|식기|탕비실/, 'dish'], [/분리수거|쓰레기|재활용/, 'trash'], [/개기|다림|옷장|옷 정리/, 'fold'], [/빨래|세탁/, 'wash'], [/화장실|욕실|변기/, 'bath'], [/청소기|바닥|걸레/, 'vac'], [/화분|식물|물 주/, 'plant'], [/현관|신발|뒷정리/, 'door'], [/준비|요리|밥|식사|반찬|도시락|아침|점심|저녁/, 'cook']];
 export const picOf = (name: string) => PIC.find(([r]) => r.test(name))?.[1] ?? 'etc';
 
 export const keyOf = (date: string, chore: string) => `${date}|${chore}`;
@@ -90,7 +90,7 @@ export function checkMember(h: ChoreState, name: string, id?: string): string | 
   return null;
 }
 export function addMember<H extends ChoreState>(h: H, name: string, id: string): H {
-  const color = [0, 1, 2, 3, 4, 5].find(c => !h.members.some(m => m.color === c)) ?? 0;
+  const used = (c: number) => h.members.filter(m => m.color === c).length, color = [0, 1, 2, 3, 4, 5].reduce((a, c) => (used(c) < used(a) ? c : a), 0);
   return { ...h, members: [...h.members, { id, name: name.trim(), color }], me: h.me ?? id };
 }
 export const renameMember = <H extends ChoreState>(h: H, id: string, name: string): H => ({ ...h, members: h.members.map(m => (m.id === id ? { ...m, name: name.trim() } : m)) });

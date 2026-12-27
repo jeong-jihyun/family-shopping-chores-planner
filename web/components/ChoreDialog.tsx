@@ -2,25 +2,27 @@
 import { useState } from 'react';
 import { checkChore, CHORE_NAME_MAX, draftOf, removeChore, saveChore, type Chore, type Draft } from '@/lib/chores';
 import { DAYS } from '@/lib/day';
-import { act, newId, useHome, useToday } from '@/lib/store';
+import { jo } from '@/lib/ko';
+import { WORDS } from '@/lib/kinds';
+import { act, newId, useGroup, useHome, useToday } from '@/lib/store';
 import { Dialog, PickMember } from './ui';
 import { useEnter } from './useEnter';
 
 export default function ChoreDialog({ chore, onClose }: { chore: Chore | null; onClose: () => void }) {
-  const home = useHome(), today = useToday();
+  const home = useHome(), today = useToday(), k = WORDS[useGroup().kind];
   const [d, setD] = useState<Omit<Draft, 'min'> & { min: string }>(() => chore ? { ...draftOf(chore), min: String(chore.min) } : { name: '', time: '19:00', min: '20', days: {} });
   const whos = [...new Set(Object.values(d.days))];
   const [one, setOne] = useState<string | null>(whos.length === 1 ? whos[0] : home.me), [each, setEach] = useState(whos.length > 1), [err, setErr] = useState('');
   const set = (p: Partial<typeof d>) => { setD({ ...d, ...p }); setErr(''); };
   const save = () => {
     const f: Draft = { ...d, min: Number(d.min) }, bad = checkChore(home, f, chore?.id); setErr(bad ?? ''); if (bad) return;
-    act(h => saveChore(h, f, chore?.id ?? newId(), today), chore ? '저장했어요' : `${f.name.trim()}, 집안일에 넣었어요`); onClose();
+    act(h => saveChore(h, f, chore?.id ?? newId(), today), chore ? '저장했어요' : `${jo(f.name.trim(), '을', '를')} 넣었어요`); onClose();
   };
   const onEnter = useEnter(save);
   const all = (who: string | null) => { setOne(who); set({ days: Object.fromEntries(Object.keys(d.days).map(k => [k, who])) }); };
   const picked = Object.keys(d.days).map(Number).sort((a, b) => a - b);
   return (
-    <Dialog title={chore ? '집안일 고치기' : '집안일 추가'} onClose={onClose}>
+    <Dialog title={chore ? `${k.task} 고치기` : `${k.task} 추가`} onClose={onClose}>
       <form noValidate onSubmit={e => { e.preventDefault(); save(); }}>
         <label className="f" htmlFor="c-name">어떤 일인가요?</label>
         <input className="in" id="c-name" value={d.name} maxLength={CHORE_NAME_MAX} placeholder="거실 정리" autoComplete="off" enterKeyHint="done" onChange={e => set({ name: e.target.value })} onKeyDown={onEnter} />
@@ -36,7 +38,7 @@ export default function ChoreDialog({ chore, onClose }: { chore: Chore | null; o
         {home.members.length > 1 && <label className="row sp" style={{ minHeight: 52, marginTop: 6 }}><b>요일마다 다르게</b><input type="checkbox" className="sw" checked={each} onChange={e => { setEach(e.target.checked); if (!e.target.checked) all(one); }} /></label>}
         <p className="err" role="alert">{err}</p>
         <button className="btn w" style={{ marginTop: 10 }}>{chore ? '저장' : '추가'}</button>
-        {chore && <button type="button" className="btn r w" style={{ marginTop: 10 }} onClick={() => { act(h => removeChore(h, chore.id), `${chore.name} 지웠어요. 끝낸 기록은 남아요`); onClose(); }}>집안일 지우기</button>}
+        {chore && <button type="button" className="btn r w" style={{ marginTop: 10 }} onClick={() => { act(h => removeChore(h, chore.id), `${chore.name} 지웠어요. 끝낸 기록은 남아요`); onClose(); }}>{k.task} 지우기</button>}
       </form>
     </Dialog>
   );

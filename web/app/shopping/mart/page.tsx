@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
 import { Check, Icon, Pic } from '@/components/ui';
 import { dayKey } from '@/lib/day';
 import { clearDone, CORNERS, left, toggleItem } from '@/lib/shopping';
-import { act, useHome, useReady } from '@/lib/store';
+import { WORDS } from '@/lib/kinds';
+import { act, useGroup, useHome, useReady } from '@/lib/store';
 
 /** 장 보는 동안 화면이 꺼지지 않게 한다. 지원하지 않는 폰에서는 조용히 넘어간다 */
 function useAwake() {
@@ -22,11 +23,12 @@ function useAwake() {
 }
 export default function Mart() {
   const home = useHome(), ready = useReady(), router = useRouter();
+  const k = WORDS[useGroup().kind];
   useAwake();
   const n = left(home).length, done = home.items.length - n;
   return (
     <div className="nar mart">
-      <div className="top"><Link className="back" href="/shopping" aria-label="장보기로 돌아가기"><Icon n="back" /></Link><div className="grow"><h1>마트에서</h1><p className="sub">{!ready ? '\u00a0' : n ? `${n}개 남았어요` : done ? '모두 담았어요' : '적어 둔 물건이 없어요'}</p></div></div>
+      <div className="top"><Link className="back" href="/shopping" aria-label={`${k.shop} 목록으로 돌아가기`}><Icon n="back" /></Link><div className="grow"><h1>{k.place}</h1><p className="sub">{!ready ? '\u00a0' : n ? `${n}개 남았어요` : done ? '모두 담았어요' : '적어 둔 물건이 없어요'}</p></div></div>
       {ready && CORNERS.map((c, i) => {
         const r = home.items.filter(x => x.corner === i).sort((a, b) => Number(a.done) - Number(b.done));
         return r.length > 0 && <section key={c}><h2 className="row" style={{ gap: 10 }}><Pic k={`c${i}`} />{c}</h2><div className="panel">{r.map(x => {
@@ -36,8 +38,8 @@ export default function Mart() {
             <div className="grow"><b>{x.name}</b>{x.memo && <span style={{ color: 'var(--mute)' }}>{x.memo}</span>}</div><b style={{ flex: 'none' }}>{x.qty}개</b></div>;
         })}</div></section>;
       })}
-      {ready && !home.items.length && <div className="empty"><b>적어 둔 물건이 없어요</b>장보기 목록에 먼저 적어 주세요</div>}
-      {ready && <button type="button" className="btn w" style={{ marginTop: 20 }} onClick={() => { if (done) act(clearDone, n ? `담은 ${done}개를 정리했어요. ${n}개는 목록에 남겨 뒀어요` : `담은 물건 ${done}개를 정리했어요`); router.push('/shopping'); }}>{done ? '장보기 마치기' : '목록으로 돌아가기'}</button>}
+      {ready && !home.items.length && <div className="empty"><b>적어 둔 물건이 없어요</b>목록에 먼저 적어 주세요</div>}
+      {ready && <button type="button" className="btn w" style={{ marginTop: 20 }} onClick={() => { if (done) act(clearDone, n ? `담은 ${done}개를 정리했어요. ${n}개는 목록에 남겨 뒀어요` : `담은 물건 ${done}개를 정리했어요`); router.push('/shopping'); }}>{done ? `${k.shop} 마치기` : '목록으로 돌아가기'}</button>}
     </div>
   );
 }
